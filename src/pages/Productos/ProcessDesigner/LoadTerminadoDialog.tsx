@@ -35,7 +35,11 @@ function SourceDetails({ dto }: { dto: ProductoManufacturingDTO }) {
         ["Rendimiento teórico (histórico)", dto.procesoProduccionCompleto?.rendimientoTeorico],
         ["Salida de la receta", dto.procesoProduccionCompleto?.cantidadSalidaReceta == null ? "Sin especificar: confirmar al copiar" : `${dto.procesoProduccionCompleto.cantidadSalidaReceta} ${dto.tipoUnidades}`],
     ];
-    if (dto.tipoProducto === "S") fields.push(["Aplica para Orden Fabricacion", yesNo(dto.requiereOrdenFabricacion)]);
+    if (dto.tipoProducto === "S") fields.push(
+        ["Aplica para Orden Fabricacion", yesNo(dto.requiereOrdenFabricacion)],
+        ["Tamaño estándar de lote OF", dto.loteSize == null ? "Sin configurar" : `${dto.loteSize} ${dto.tipoUnidades}`],
+        ["Plazo de fabricación OF (días calendario)", dto.tiempoDiasFabricacion ?? "Sin configurar"],
+    );
     return <Stack gap="4">
         <SimpleGrid columns={{ base: 1, md: 2 }} gap="3">
             {fields.map(([label, value]) => <Box key={label}>

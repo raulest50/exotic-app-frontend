@@ -3,6 +3,33 @@ import EndPointsURL from "../../../api/EndPointsURL";
 import type { OrdenFabricacion } from "../OrdenesFabricacion/types";
 
 export type MpsOfEstado = "BORRADOR" | "APROBADO" | "CERRADO";
+export type MpsOfModelo = "LEGADO_INICIO" | "LOTES_ENTREGA";
+export interface MpsOfLote {
+    id: number; loteOrdinal: number; cantidad: string; estado: "ACTIVO" | "CANCELADO";
+    ordenFabricacionId: number | null; lote: string | null; estadoOrdenFabricacion: string | null;
+    loteProvisional: boolean; cancelable: boolean; motivoBloqueo: string | null;
+}
+export interface MpsOfItem {
+    id: number; semiTerminadoId: string; semiTerminadoNombre: string; unidadMedida: string;
+    loteSizeAplicado: string; tiempoDiasFabricacionAplicado: number; numeroLotes: number; cantidadTotal: string;
+    fechaEntrega: string; fechaInicio: string; fechaFinal: string; observaciones: string | null;
+    estado: "ACTIVO" | "CANCELADO"; editable: boolean; cancelable: boolean; puedeMover: boolean;
+    puedeEditarObservaciones: boolean; minimoLotes: number; motivoBloqueo: string | null; lotes: MpsOfLote[];
+}
+export interface MpsOfItemRequest {
+    id: number | null; semiTerminadoId: string; fechaEntrega: string; numeroLotes: number; observaciones: string | null;
+    loteSizeEsperado: string | null; tiempoDiasFabricacionEsperado: number | null; unidadMedidaEsperada: string | null;
+}
+export interface MpsOfProgramacionRequest { version: number | null; items: MpsOfItemRequest[]; }
+export interface MpsOfSemana {
+    codigo: string; anioSemana: number; numeroSemana: number; startDate: string; endDate: string;
+    mpsId: number | null; estado: MpsOfEstado | null; modeloProgramacion: MpsOfModelo; fechaGeneracionOfs: string | null;
+}
+export interface MpsOfSemiterminado {
+    productoId: string; nombre: string; unidadMedida: string; loteSize: string | null;
+    tiempoDiasFabricacion: number | null; prefijoLote: string | null; seleccionable: boolean; motivoBloqueo: string | null;
+}
+export interface MpsOfSemiterminadoPage { content: MpsOfSemiterminado[]; totalPages: number; number: number; totalElements: number; }
 export interface MpsOfRefreshSignal { weekStartDate: string; sequence: number; origin: "programacion" | "aprobacion"; }
 export type MpsOfObservacionTipo = "BLOQUEANTE" | "ADVERTENCIA" | "INFORMATIVA" | "OTRO";
 
@@ -42,6 +69,8 @@ export interface MpsOfPropuesta {
 }
 
 export interface MpsOfPrograma {
+    modeloProgramacion: MpsOfModelo;
+    items: MpsOfItem[];
     id: number | null;
     version: number | null;
     weekStartDate: string;
@@ -96,6 +125,17 @@ export interface MpsOfOrdenPage {
 const endpoints = new EndPointsURL();
 const options = { withCredentials: true };
 const base = (operativo: boolean) => operativo ? endpoints.area_operativa_panel_mps_of : endpoints.produccion_mps_of;
+
+export async function listarSemanasMpsOf(anioSemana: number, operativo = false, signal?: AbortSignal): Promise<MpsOfSemana[]> {
+    return (await axios.get<MpsOfSemana[]>(`${base(operativo)}/semanas`, { ...options, params: { anioSemana }, signal })).data;
+}
+export async function buscarSemiterminadosMpsOf(search: string, tipoBusqueda: "NOMBRE" | "ID", page: number, signal?: AbortSignal): Promise<MpsOfSemiterminadoPage> {
+    return (await axios.get<MpsOfSemiterminadoPage>(`${base(false)}/semiterminados`, { ...options, params: { search, tipoBusqueda, page, size: 10 }, signal })).data;
+}
+export async function guardarProgramacionMpsOf(week: string, request: MpsOfProgramacionRequest, aprobado: boolean): Promise<MpsOfPrograma> {
+    const url = `${base(false)}/${week}/programacion`;
+    return (aprobado ? await axios.post<MpsOfPrograma>(`${url}/cambios`, request, options) : await axios.put<MpsOfPrograma>(url, request, options)).data;
+}
 
 export async function consultarMpsOf(weekStartDate: string, operativo: boolean, signal?: AbortSignal): Promise<MpsOfPrograma> {
     const response = await axios.get<MpsOfPrograma>(base(operativo), { ...options, params: { weekStartDate }, signal });

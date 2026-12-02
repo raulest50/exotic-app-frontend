@@ -8,7 +8,7 @@ import { normalizeProductId } from "../productIdUtils.ts";
 
 // rendimientoTeorico se conserva para compatibilidad con v1; no se edita en este diseñador.
 // cantidadSalidaReceta usa tipoUnidades; ambos se editan en el nodo de salida.
-export type DesignerProduct = Omit<ProductoSemiter, "insumos" | "procesoProduccionCompleto"> & { rendimientoTeorico: string; cantidadSalidaReceta: string; loteSize?: string };
+export type DesignerProduct = Omit<ProductoSemiter, "insumos" | "procesoProduccionCompleto"> & { rendimientoTeorico: string; cantidadSalidaReceta: string; loteSize?: string; tiempoDiasFabricacion?: string };
 const endpoints = new EndPointsURL();
 
 function sugerirPrefijoLote(nombre: string): string {
@@ -54,7 +54,7 @@ export default function CabeceraDatos({ product, onChange, isActive, units, isEd
                 <Field.Root w={{ base: "full", md: "64" }} flexShrink="0">
                     <Field.Label>Tipo de producto</Field.Label>
                     <NativeSelect.Root size="sm" disabled={isEditing}>
-                        <NativeSelect.Field value={product.tipo_producto} onChange={(e) => patch({ tipo_producto: e.target.value, categoria: undefined, casePack: undefined, cantidadUnidad: "", unidadContenidoPorEnvase: "", inventareable: e.target.value === "T", requiereOrdenFabricacion: false, loteSize: undefined })}>
+                        <NativeSelect.Field value={product.tipo_producto} onChange={(e) => patch({ tipo_producto: e.target.value, categoria: undefined, casePack: undefined, cantidadUnidad: "", unidadContenidoPorEnvase: "", inventareable: e.target.value === "T", requiereOrdenFabricacion: false, loteSize: undefined, tiempoDiasFabricacion: undefined })}>
                             <option value="T">Terminado</option>
                             <option value="S">Semiterminado</option>
                         </NativeSelect.Field>
@@ -177,6 +177,13 @@ export default function CabeceraDatos({ product, onChange, isActive, units, isEd
                                     value={product.loteSize ?? ""} placeholder="Sin configurar"
                                     onChange={(e) => patch({ loteSize: e.target.value })} />
                                 <Field.HelperText>Opcional. Cantidad nominal por tanda, independiente de la salida de receta. Hasta 4 decimales.</Field.HelperText>
+                            </Field.Root>}
+                            {product.tipo_producto === "S" && <Field.Root disabled={!product.requiereOrdenFabricacion}>
+                                <Field.Label htmlFor={`${contentId}-plazo-of`}>Plazo de fabricación OF (días calendario)</Field.Label>
+                                <Input id={`${contentId}-plazo-of`} size="sm" type="number" min="0" max="2147483647" step="1"
+                                    value={product.tiempoDiasFabricacion ?? ""} placeholder="Sin configurar"
+                                    onChange={(e) => patch({ tiempoDiasFabricacion: e.target.value })} />
+                                <Field.HelperText>0 = lanzamiento y entrega el mismo día. El MPS OF exige configurar este plazo y el tamaño de lote.</Field.HelperText>
                             </Field.Root>}
                         </SimpleGrid>
                     </Fieldset.Root>

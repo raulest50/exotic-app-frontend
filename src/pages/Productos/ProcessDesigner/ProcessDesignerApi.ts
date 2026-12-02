@@ -76,6 +76,7 @@ function buildPreview(dto: ProductoManufacturingDTO, products: Map<string, Produ
         observaciones: dto.observaciones, costo: dto.costo == null ? undefined : String(dto.costo), ivaPercentual: dto.ivaPercentual,
         inventareable: dto.inventareable, requiereOrdenFabricacion: dto.tipoProducto === "S" && dto.requiereOrdenFabricacion === true,
         loteSize: dto.tipoProducto === "S" ? quantityText(dto.loteSize ?? undefined) : undefined,
+        tiempoDiasFabricacion: dto.tipoProducto === "S" ? String(dto.tiempoDiasFabricacion ?? "") : undefined,
         categoria: dto.categoriaId == null ? undefined : { categoriaId: dto.categoriaId, categoriaNombre: dto.categoriaNombre ?? "", categoriaDescripcion: "" },
         casePack: dto.casePack ? { ...dto.casePack, insumosEmpaque: dto.casePack.insumosEmpaque?.map(i => {
             const material = products.get(i.materialId);
@@ -232,6 +233,7 @@ export function toDesignerPayload(product: DesignerProduct, nodes: DesignerNode[
         // Solo SemiTerminado tiene esta configuración; los terminados usan OrdenProduccion.
         requiereOrdenFabricacion: product.tipo_producto === "S" ? product.requiereOrdenFabricacion === true : undefined,
         loteSize: product.tipo_producto === "S" ? product.loteSize?.trim() || null : undefined,
+        tiempoDiasFabricacion: product.tipo_producto === "S" ? (product.tiempoDiasFabricacion?.trim() ? Number(product.tiempoDiasFabricacion) : null) : undefined,
         categoriaId: product.tipo_producto === "T" ? product.categoria?.categoriaId : undefined, prefijoLote: product.prefijoLote || undefined,
         insumos: nodes.flatMap(node => node.type === "material" || node.type === "semiterminado" ? [{
             productoId: node.data.producto.productoId, cantidadReceta: node.data.cantidad, unidadReceta: node.data.unidad,
@@ -281,6 +283,7 @@ export async function guardarProducto(product: DesignerProduct, nodes: DesignerN
             cantidadUnidad: String(data.cantidadUnidad), unidadContenidoPorEnvase: data.unidadContenidoPorEnvase ?? "",
             inventareable: data.inventareable, requiereOrdenFabricacion: data.tipoProducto === "S" && data.requiereOrdenFabricacion === true,
             loteSize: data.tipoProducto === "S" ? quantityText(data.loteSize ?? undefined) : undefined,
+            tiempoDiasFabricacion: data.tipoProducto === "S" ? String(data.tiempoDiasFabricacion ?? "") : undefined,
             rendimientoTeorico: String(data.procesoProduccionCompleto?.rendimientoTeorico ?? 0),
             cantidadSalidaReceta: quantityText(data.procesoProduccionCompleto?.cantidadSalidaReceta),
         };

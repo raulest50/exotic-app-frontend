@@ -59,6 +59,9 @@ function validateDraft(product: DesignerProduct, nodes: DesignerNode[], edges: E
         { label: "Prefijo de lote", valid: product.prefijoLote ? /^[A-Z0-9]{1,20}$/.test(product.prefijoLote) : product.tipo_producto === "S" && !product.requiereOrdenFabricacion ? true : null },
         ...(product.tipo_producto === "S" ? [{ label: "Tamaño de lote OF opcional, positivo y con hasta 4 decimales", valid: !product.loteSize
             || /^(?:0|[1-9]\d{0,13})(?:\.\d{1,4})?$/.test(product.loteSize) && positive(product.loteSize) }] : []),
+        ...(product.tipo_producto === "S" ? [{ label: "Plazo OF opcional, entero no negativo en días calendario", valid: !product.tiempoDiasFabricacion
+            || /^(?:0|[1-9]\d*)$/.test(product.tiempoDiasFabricacion) && Number.isSafeInteger(Number(product.tiempoDiasFabricacion))
+                && Number(product.tiempoDiasFabricacion) <= 2147483647 }] : []),
         { label: "IVA válido", valid: [0, 5, 19].includes(product.ivaPercentual ?? 0) },
         { label: "Insumos positivos, hasta 12 decimales y unidades compatibles", valid: inputs.length ? inputs.every((n) => amount(n.data.cantidad) && unidadesCompatibles(units, n.data.producto.tipoUnidades).some(u => u.codigo === n.data.unidad)) : null },
         { label: "Insumos distintos del producto destino", valid: inputs.length ? inputs.every((n) => n.data.producto.productoId !== product.productoId) : null },
