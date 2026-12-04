@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import axios from "axios";
 import { Badge, Box, Button, Checkbox, Field, Fieldset, Flex, Heading, Input, Spinner, Stack, Text, Textarea } from "@chakra-ui/react";
+import { useAppToast } from "@/components/ui/use-app-toast";
 import { guardarConfiguracionVisitantes, obtenerConfiguracionVisitantes } from "../../GestionHumana/Visitantes/visitantesApi";
 import type { VisitantesConfiguracion, VisitantesConfiguracionRequest } from "../../GestionHumana/Visitantes/types";
 
@@ -40,6 +41,7 @@ const fechaActualizacion = new Intl.DateTimeFormat("es-CO", {
 });
 
 export default function VisitantesConfiguracionSection({ canEdit }: { canEdit: boolean }) {
+    const toast = useAppToast();
     const [configuracion, setConfiguracion] = useState<VisitantesConfiguracion | null>(null);
     const [borrador, setBorrador] = useState<VisitantesConfiguracionRequest | null>(null);
     const [cargando, setCargando] = useState(true);
@@ -90,6 +92,13 @@ export default function VisitantesConfiguracionSection({ canEdit }: { canEdit: b
         setError("");
         setMensaje("");
         if (Object.keys(errores).length > 0) {
+            toast({
+                title: "Revise la configuración",
+                description: "Corrija los campos señalados antes de guardar.",
+                status: "warning",
+                duration: 5000,
+                isClosable: true,
+            });
             const primerCampo = Object.keys(errores)[0];
             (event.currentTarget.elements.namedItem(primerCampo) as HTMLInputElement | HTMLTextAreaElement | null)?.focus();
             return;
@@ -108,18 +117,40 @@ export default function VisitantesConfiguracionSection({ canEdit }: { canEdit: b
             setConfiguracion(data);
             setBorrador(borradorDesdeConfiguracion(data));
             setMensaje("Configuración guardada. Los cambios se reflejan en el formulario público al abrirlo o volver a consultar su disponibilidad.");
+            toast({
+                title: "Configuración guardada",
+                description: data.habilitado ? "El registro público de visitantes está habilitado." : "El registro público de visitantes está deshabilitado.",
+                status: "success",
+                duration: 5000,
+                isClosable: true,
+            });
         } catch (cause) {
             if (controller.signal.aborted) return;
             const status = axios.isAxiosError(cause) ? cause.response?.status : undefined;
             if (status === 409) {
                 setConflicto(true);
                 setError("Otra persona modificó esta configuración. Su borrador se conserva. Revise sus cambios antes de recargar la versión vigente; recargar descartará este borrador.");
+                toast({
+                    title: "La configuración cambió",
+                    description: "Su borrador se conserva. Recargue la versión vigente antes de volver a guardar.",
+                    status: "warning",
+                    duration: 7000,
+                    isClosable: true,
+                });
             } else {
-                setError(status === 403
+                const mensajeError = status === 403
                     ? "No tiene permiso para modificar la configuración del registro de visitantes."
                     : status === 400
                         ? "Revise los campos y sus límites. Para habilitar el registro debe completar responsable, contacto, teléfono y política."
-                        : "No fue posible confirmar el guardado. El borrador se conserva. Recargue para comprobar la configuración vigente antes de volver a guardar.");
+                        : "No fue posible confirmar el guardado. El borrador se conserva. Recargue para comprobar la configuración vigente antes de volver a guardar.";
+                setError(mensajeError);
+                toast({
+                    title: status === 400 ? "Revise la configuración" : "No se pudo guardar la configuración",
+                    description: mensajeError,
+                    status: status === 400 ? "warning" : "error",
+                    duration: 7000,
+                    isClosable: true,
+                });
             }
         } finally {
             envioEnCurso.current = false;
@@ -165,7 +196,7 @@ export default function VisitantesConfiguracionSection({ canEdit }: { canEdit: b
                     <Field.ErrorText>{erroresFormulario.politicaTexto}</Field.ErrorText>
                 </Field.Root>
                 {canEdit && <Flex gap={3} justify="flex-end" wrap="wrap">
-                    <Button type="submit" colorPalette="teal" loading={guardando} loadingText="Guardando…" disabled={cargando || guardando || conflicto}>Guardar configuración</Button>
+                    <Button type="submit" colorPalette="teal" loading={guardando} loadingText="Guardando…" aria-busy={guardando} disabled={cargando || guardando || conflicto}>Guardar configuración</Button>
                 </Flex>}
             </Fieldset.Root>
         </form>}

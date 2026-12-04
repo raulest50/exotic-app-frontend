@@ -352,9 +352,7 @@
 .connectionCard {
   margin-top: 16px;
   padding: 12px;
-  border: 1px solid var(--chakra-colors-border, #e3e4e5);
   border-radius: 12px;
-  background: var(--chakra-colors-bg-muted, #f3f4f5);
 }
 
 .connectionTitle {

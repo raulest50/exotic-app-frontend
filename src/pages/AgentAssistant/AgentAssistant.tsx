@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent, PointerEvent } from "react";
 import { Box, Button, Field, Heading, IconButton, Input, Progress, Text } from "@chakra-ui/react";
-import { LuArrowUp, LuChevronRight, LuEyeOff, LuMaximize2, LuMessageCircle, LuMinimize2, LuMinus, LuSparkles } from "react-icons/lu";
+import { LuArrowUp, LuChevronRight, LuCircleCheck, LuEyeOff, LuMaximize2, LuMessageCircle, LuMinimize2, LuMinus, LuSparkles } from "react-icons/lu";
 import { ExoticMascot } from "./ExoticMascot";
 import {
     ASSISTANT_MESSAGE_LIMIT,
@@ -388,6 +388,7 @@ export function AgentAssistant({ initialState = "collapsed", initialExpanded = f
         }
     };
 
+    const assistantAvailable = !preview && !accessRevoked && !statusLoading && !!status?.enabled && status.available;
     const canSend = !preview && !accessRevoked && !!status?.enabled && status.available && !busy && !statusLoading;
     const unavailableReason = preview ? "Vista previa sin conexión."
         : accessRevoked ? "No tienes acceso vigente al asistente."
@@ -469,17 +470,21 @@ export function AgentAssistant({ initialState = "collapsed", initialExpanded = f
                                     <Heading as="h3" className={styles.welcomeTitle}>Consulta a Asistente Exotic</Heading>
                                     <Text className={styles.welcomeCopy}>Pregunta sobre productos y materiales. El asistente prepara la consulta y solicita tu confirmación antes de respaldar y leer la información.</Text>
                                     {canWrite && <Text className={styles.connectionCopy}>Tu perfil incluye escritura, pero esta fase sólo permite lectura. No se modifican datos desde el asistente.</Text>}
-                                    <Box className={styles.connectionCard}>
+                                    <Box className={styles.connectionCard} borderWidth="1px"
+                                        borderColor={assistantAvailable ? "green.emphasized" : "border"}
+                                        bg={assistantAvailable ? "green.subtle" : "bg.muted"}>
                                         {preview ? (
                                             <Text className={styles.connectionCopy}>Vista previa aislada. La conexión y las consultas están desactivadas en este escenario.</Text>
                                         ) : (
                                             <>
-                                                <Text className={styles.connectionTitle}>
-                                                    {accessRevoked ? "Acceso no disponible" : statusLoading ? "Verificando servicio…" : status?.enabled && status.available ? "Asistente disponible" : "Servicio no disponible"}
+                                                <Text className={styles.connectionTitle} display="flex" alignItems="center" justifyContent="center" gap="2"
+                                                    color={assistantAvailable ? "green.fg" : undefined}>
+                                                    {assistantAvailable && <LuCircleCheck aria-hidden="true" size={18} />}
+                                                    {accessRevoked ? "Acceso no disponible" : statusLoading ? "Verificando servicio…" : assistantAvailable ? "Asistente disponible" : "Servicio no disponible"}
                                                 </Text>
                                                 {status && <Text className={styles.connectionCopy}>{status.message}</Text>}
                                                 <Box className={styles.connectionActions}>
-                                                    <Button size="xs" variant="outline" onClick={() => void refreshStatus()} disabled={statusLoading || !!busy || accessRevoked}>Reintentar</Button>
+                                                    <Button size="xs" variant="outline" onClick={() => void refreshStatus()} disabled={statusLoading || !!busy || accessRevoked}>{assistantAvailable ? "Actualizar estado" : "Reintentar"}</Button>
                                                 </Box>
                                                 {statusError && <Text className={styles.errorText} role="alert">{statusError}</Text>}
                                             </>
