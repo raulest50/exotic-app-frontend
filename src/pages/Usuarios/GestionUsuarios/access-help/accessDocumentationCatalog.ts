@@ -654,7 +654,7 @@ export const ACCESS_DOCUMENTATION_CATALOG: Record<Modulo, AccessModuleDocumentat
     [Modulo.ADMINISTRACION_GLOBAL]: {
         modulo: Modulo.ADMINISTRACION_GLOBAL,
         label: "Administración global",
-        resumen: "Parametrizaciones corporativas de identidad legal y jornada laboral.",
+        resumen: "Parametrizaciones corporativas de identidad legal, jornada laboral y registro público de visitantes.",
         condiciones: ["Cada pestaña usa su permiso propio; las cuentas Master y Super Master reciben acceso automático a estas parametrizaciones."],
         tabs: [
             tab("IDENTIDAD_LEGAL", "Identidad legal", "Consulta y versiona la identidad legal y el logo documental de la empresa.", [
@@ -669,6 +669,12 @@ export const ACCESS_DOCUMENTATION_CATALOG: Record<Modulo, AccessModuleDocumentat
                 level(3, "Mismo alcance funcional", ["Mantiene las capacidades del nivel 2."], ["No añade una operación diferente frente al nivel 2."]),
                 level(4, "Mismo alcance funcional", ["Mantiene las capacidades del nivel 2."], ["No añade una operación diferente frente a los niveles 2 y 3."]),
             ]),
+            tab("REGISTRO_VISITANTES", "Registro de visitantes", "Configura el responsable, los contactos, la política de tratamiento de datos y la habilitación del formulario público.", [
+                level(1, "Consulta", ["Consultar la configuración y los datos de su última actualización."], ["Modificar la configuración o habilitar el registro público."]),
+                level(2, "Edición", ["Incluye la consulta y permite guardar la configuración, conservar un borrador deshabilitado y habilitar el registro público con los datos requeridos completos."]),
+                level(3, "Mismo alcance funcional", ["Mantiene las capacidades del nivel 2."], ["No añade una operación diferente frente al nivel 2."]),
+                level(4, "Mismo alcance funcional", ["Mantiene las capacidades del nivel 2."], ["No añade una operación diferente frente a los niveles 2 y 3."]),
+            ], ["Requiere el permiso específico Registro de visitantes; no hereda el permiso general MAIN. Master y Super Master conservan su excepción administrativa.", "Este permiso administra la configuración; la consulta y el cierre de visitas conservan sus permisos de Gestión Humana / Control visitantes."]),
         ],
     },
     [Modulo.MASTER_DIRECTIVES]: {

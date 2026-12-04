@@ -98,7 +98,7 @@ export const currentFeatures: readonly NewFeature[] = [
         moduleLabel: "Gestión de Áreas Operativas",
         modulePath: "/gestion_areas_operativas",
         title: "Define qué registra el área al completar",
-        description: "En Información puedes exigir equipo al completar la salida de una OF. En Semiterminados puedes exigir las cantidades observadas por producto al completar la etapa. Guarda con Guardar datos del área. Aplica a nuevas órdenes; las existentes conservan su configuración. El equipo no aplica a Solo OP y Almacén General es de solo lectura.",
+        description: "En Información puedes exigir equipo al completar la salida de una OF. En Semiterminados puedes exigir las cantidades observadas por producto al completar la etapa. Guarda con Guardar datos del área. Aplica a nuevas órdenes; las existentes conservan su configuración. El requisito de equipo corresponde a las OF y Almacén General es de solo lectura.",
         location: ["Gestión de Áreas Operativas", "Consulta Áreas Operativas", "Ver Detalle", "Editar área", "Información / Semiterminados", "Guardar datos del área"],
         access: { kind: "module", module: "SEGUIMIENTO_PRODUCCION", tabId: "CONSULTA_AREAS_OPERATIVAS", minLevel: 1 },
         image: {

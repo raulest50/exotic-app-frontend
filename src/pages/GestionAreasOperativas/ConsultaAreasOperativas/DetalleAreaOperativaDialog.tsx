@@ -20,7 +20,7 @@ import {
 } from './types';
 import { LuSearch } from 'react-icons/lu';
 import AreaMpsSettings from '../components/AreaMpsSettings';
-import type { AlcanceEjecucion, AlcanceMps, VisibilidadMps } from '../../../api/mpsAreaConfig';
+import type { AlcanceMps, VisibilidadMps } from '../../../api/mpsAreaConfig';
 import DespejeAreaConfig from '../../../features/despeje/DespejeAreaConfig';
 import { useAuth } from '../../../context/AuthContext';
 
@@ -218,7 +218,6 @@ export default function DetalleAreaOperativaDialog({
     const [editDescripcion, setEditDescripcion] = useState('');
     const [editVisibilidadMps, setEditVisibilidadMps] = useState<VisibilidadMps>('SOLO_OP');
     const [editAlcanceMps, setEditAlcanceMps] = useState<AlcanceMps>('TODOS');
-    const [editAlcanceEjecucion, setEditAlcanceEjecucion] = useState<AlcanceEjecucion>('AMBOS');
     const [editRequiereEquipoLoteOf, setEditRequiereEquipoLoteOf] = useState(false);
     const [editRequiereReporteProduccionEtapa, setEditRequiereReporteProduccionEtapa] = useState(false);
     const [editResponsable, setEditResponsable] = useState<User | null>(null);
@@ -302,7 +301,6 @@ export default function DetalleAreaOperativaDialog({
         setEditCategoriasHabilitadas(cloneCategorias(area.categoriasHabilitadas ?? []));
         setEditVisibilidadMps(area.visibilidadMps ?? 'SOLO_OP');
         setEditAlcanceMps(area.alcanceMps ?? 'TODOS');
-        setEditAlcanceEjecucion(area.alcanceEjecucion ?? 'AMBOS');
         setEditRequiereEquipoLoteOf(area.requiereEquipoLoteOf ?? false);
         setEditRequiereReporteProduccionEtapa(area.requiereReporteProduccionEtapa ?? false);
         setResponsableError(null);
@@ -317,7 +315,6 @@ export default function DetalleAreaOperativaDialog({
     const hasChanges =
         editVisibilidadMps !== (area.visibilidadMps ?? 'SOLO_OP') ||
         editAlcanceMps !== (area.alcanceMps ?? 'TODOS') ||
-        editAlcanceEjecucion !== (area.alcanceEjecucion ?? 'AMBOS') ||
         editRequiereEquipoLoteOf !== (area.requiereEquipoLoteOf ?? false) ||
         editRequiereReporteProduccionEtapa !== (area.requiereReporteProduccionEtapa ?? false) ||
         editNombre !== area.nombre ||
@@ -374,7 +371,6 @@ export default function DetalleAreaOperativaDialog({
             descripcion: editDescripcion.trim(),
             visibilidadMps: editVisibilidadMps,
             alcanceMps: editAlcanceMps,
-            alcanceEjecucion: editAlcanceEjecucion,
             requiereEquipoLoteOf: editRequiereEquipoLoteOf,
             requiereReporteProduccionEtapa: editRequiereReporteProduccionEtapa,
             responsableId: editResponsable.id,
@@ -635,12 +631,11 @@ export default function DetalleAreaOperativaDialog({
                                                     <AreaMpsSettings
                                                         visibilidad={isEditing ? editVisibilidadMps : area.visibilidadMps ?? 'SOLO_OP'}
                                                         alcance={isEditing ? editAlcanceMps : area.alcanceMps ?? 'TODOS'}
-                                                        alcanceEjecucion={isSpecialSystemArea ? 'AMBOS' : isEditing ? editAlcanceEjecucion : area.alcanceEjecucion ?? 'AMBOS'}
                                                         requiereEquipoLoteOf={!isSpecialSystemArea && (isEditing ? editRequiereEquipoLoteOf : area.requiereEquipoLoteOf ?? false)}
                                                         onRequiereEquipoLoteOfChange={setEditRequiereEquipoLoteOf}
                                                         readOnly={!isEditing || isSpecialSystemArea} disabled={isSaving}
                                                         onVisibilidadChange={setEditVisibilidadMps} onAlcanceChange={setEditAlcanceMps}
-                                                        onAlcanceEjecucionChange={setEditAlcanceEjecucion} />
+                                                    />
                                                 </Box>
                                                 <SimpleGrid columns={{ base: 1, md: 2 }} gap={5} alignItems="stretch">
                                                     <Box

@@ -177,6 +177,9 @@ export interface ConsumoSemiterminadoLoteDTO {
     fechaVencimiento: string | null;
     estadoCalidad: string | null;
     cantidadDisponible: string;
+    ordenFabricacionOrigenId: number | null;
+    batchRecordOrigenId: number | null;
+    batchRecordOrigenCodigo: string | null;
 }
 
 export interface ConsumoSemiterminadoRegistroDTO {
@@ -184,7 +187,7 @@ export interface ConsumoSemiterminadoRegistroDTO {
     fecha: string;
     usuario: string;
     observaciones: string | null;
-    items: Array<{ productoId: string; loteId: number; batchNumber: string; cantidad: string }>;
+    items: Array<{ productoId: string; loteId: number; batchNumber: string; cantidad: string; ordenFabricacionOrigenId: number | null; batchRecordOrigenId: number | null; batchRecordOrigenCodigo: string | null }>;
 }
 
 export interface ConsumoSemiterminadosContextoDTO {

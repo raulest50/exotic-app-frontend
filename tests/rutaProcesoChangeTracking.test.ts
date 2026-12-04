@@ -42,11 +42,48 @@ describe("seguimiento de cambios de la ruta", () => {
         expect(buildLayoutSignature(assigned)).toBe(buildLayoutSignature(original));
     });
 
-    test("conserva las asignaciones al cargar una versión y admite versiones anteriores sin ellas", () => {
+    test("conserva ambos roles al cargar una versión y admite versiones anteriores sin ellos", () => {
         const base = { id: "1", posicionX: 1, posicionY: 2, areaOperativaId: 1, areaOperativaNombre: "Área", procesoProduccionId: 1, procesoProduccionNombre: "Proceso", poeVigenteDisponible: true, poeVigenteVersion: 1, label: "Área", hasLeftHandle: true, hasRightHandle: true, duracionEstimadaMinutos: 1, requiereJornadaLaboral: true };
-        const ruta = { categoriaId: 1, nodes: [{ ...base, semiterminadoIds: ["S1"] }], edges: [] };
+        const ruta = { categoriaId: 1, nodes: [{ ...base, semiterminadoIds: ["S1"], semiterminadoProducidoIds: ["S2"] }], edges: [] };
         expect(toFlowNodes(ruta)[0].data.semiterminadoIds).toEqual(["S1"]);
+        expect(toFlowNodes(ruta)[0].data.semiterminadoProducidoIds).toEqual(["S2"]);
         expect(toFlowNodes({ ...ruta, nodes: [base] })[0].data.semiterminadoIds).toEqual([]);
+        expect(toFlowNodes({ ...ruta, nodes: [base] })[0].data.semiterminadoProducidoIds).toEqual([]);
+    });
+
+    test("producidos y esquema de roles cambian la versión funcional sin modificar posiciones", () => {
+        const original = [node("1", 10, 20)];
+        const produced = [{ ...original[0], data: { ...original[0].data, semiterminadoProducidoIds: ["S2", "S1"] } }];
+        const reordered = [{ ...produced[0], data: { ...produced[0].data, semiterminadoProducidoIds: ["S1", "S2"] } }];
+
+        expect(buildSemanticSignature(produced, [], 1)).not.toBe(buildSemanticSignature(original, [], 1));
+        expect(buildSemanticSignature(produced, [], 1)).toBe(buildSemanticSignature(reordered, [], 1));
+        expect(buildSemanticSignature(original, [], 1)).not.toBe(buildSemanticSignature(original, [], null));
+        expect(buildLayoutSignature(produced)).toBe(buildLayoutSignature(original));
+    });
+
+    test("un área puede producir B y consumir A pero no producir y consumir el mismo producto", () => {
+        const almacen = node("1", 0, 0);
+        almacen.data.areaOperativaId = -1;
+        almacen.data.procesoProduccionId = null;
+        const mixed = node("2", 100, 0);
+        mixed.data.semiterminadoIds = ["A"];
+        mixed.data.semiterminadoProducidoIds = ["B"];
+        const final = node("3", 200, 0);
+        final.data.semiterminadoIds = ["B"];
+        const connections: Edge[] = [
+            { id: "entrada", source: "1", target: "2" },
+            { id: "salida", source: "2", target: "3" },
+        ];
+
+        expect(validateRuta([almacen, mixed, final], connections).isValid).toBe(true);
+        mixed.data.semiterminadoProducidoIds = ["A", "B"];
+        expect(validateRuta([almacen, mixed, final], connections).errors)
+            .toContain("Un nodo no puede producir y consumir el mismo semiterminado.");
+        mixed.data.semiterminadoProducidoIds = ["B"];
+        almacen.data.semiterminadoProducidoIds = ["A"];
+        expect(validateRuta([almacen, mixed, final], connections).errors)
+            .toContain("Almacén General no puede tener semiterminados producidos asignados a la ruta.");
     });
 
     test("rechaza un semiterminado en varias áreas o en Almacén General", () => {

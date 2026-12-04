@@ -1,4 +1,4 @@
-import { Badge, Box, Flex, Text, Icon, VStack, Checkbox } from "@chakra-ui/react";
+import { Badge, Box, Button, Flex, Text, Icon, VStack, Checkbox } from "@chakra-ui/react";
 import { Handle, Position, NodeProps, useReactFlow } from "@xyflow/react";
 import { MdLocationOn } from "react-icons/md";
 import { RouteControlBadge, RouteFinalControls } from "@/features/controles/RouteControlIndicators";
@@ -89,17 +89,17 @@ export default function AreaOperativaNode(props: NodeProps) {
 
                 <Box
                     border={"2px solid"}
-                    borderColor={"purple.600"}
+                    borderColor={"purple.solid"}
                     borderRadius={"md"}
                     boxShadow={props.selected ? "0 0 10px gold" : "md"}
                     transition="box-shadow 0.1s ease"
                     _hover={props.selected ? { boxShadow: "0 0 10px gold" } : { boxShadow: "0 0 10px purple" }}
                     w={"14em"}
-                    bg={"white"}
+                    bg={"bg.panel"}
                 >
                     <Flex direction={"column"} align={"center"}>
-                        <Box w={"full"} p={"0.5em"} bgColor={"purple.500"} borderTopRadius={"md"}>
-                            <Text fontWeight={"bold"} color={"white"} fontSize={"sm"}>
+                        <Box w={"full"} p={"0.5em"} bgColor={"purple.solid"} borderTopRadius={"md"}>
+                            <Text fontWeight={"bold"} color={"purple.contrast"} fontSize={"sm"}>
                                 Area Operativa
                             </Text>
                         </Box>
@@ -111,12 +111,13 @@ export default function AreaOperativaNode(props: NodeProps) {
                                 {String(data.label || "Sin asignar")}
                             </Text>
                             {data.procesoProduccionNombre ? (
-                                <Text fontSize="xs" color="gray.600" textAlign="center" lineClamp={2}>
+                                <Text fontSize="xs" color="fg.muted" textAlign="center" lineClamp={2}>
                                     Proceso: {String(data.procesoProduccionNombre)}
                                 </Text>
                             ) : null}
                             <Flex gap={2} justify="center" wrap="wrap">
                                 <Badge colorPalette="purple">{duracionEstimadaMinutos} min</Badge>
+                                {(data.semiterminadoProducidoIds?.length ?? 0) > 0 && <Badge colorPalette="green">Produce {data.semiterminadoProducidoIds!.length} semiterminado(s)</Badge>}
                                 {(data.semiterminadoIds?.length ?? 0) > 0 && <Badge colorPalette="blue">Consume {data.semiterminadoIds!.length} semiterminado(s)</Badge>}
                                 <Badge colorPalette={requiereJornadaLaboral ? "green" : "orange"}>
                                     {requiereJornadaLaboral ? "Jornada" : "Continuo"}
@@ -129,6 +130,10 @@ export default function AreaOperativaNode(props: NodeProps) {
                                     </Badge>
                                 ) : null}
                             </Flex>
+                            {typeof data.onOpenParameters === "function" && <Button size="xs" variant="outline" className="nodrag nopan" onPointerDown={event => event.stopPropagation()} onClick={event => {
+                                event.stopPropagation();
+                                if (typeof data.onOpenParameters === "function") data.onOpenParameters();
+                            }}>Parámetros del nodo</Button>}
                         </VStack>
 
                         {hasLeftHandle && (
@@ -151,8 +156,8 @@ export default function AreaOperativaNode(props: NodeProps) {
                             />
                         )}
 
-                        <Box w={"full"} p={"0.3em"} bgColor={"purple.100"} borderBottomRadius={"md"}>
-                            <Text fontSize={"xs"} color={"purple.700"} textAlign={"center"}>
+                        <Box w={"full"} p={"0.3em"} bgColor={"purple.subtle"} borderBottomRadius={"md"}>
+                            <Text fontSize={"xs"} color={"purple.fg"} textAlign={"center"}>
                                 {data.areaOperativaId ? `ID: ${data.areaOperativaId}` : "Click para asignar"}
                             </Text>
                         </Box>

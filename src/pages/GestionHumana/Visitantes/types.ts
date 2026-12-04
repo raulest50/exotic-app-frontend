@@ -41,9 +41,23 @@ export type AvisoVisitantes = {
     version: string;
     texto: string;
     politicaUrl: string;
+    politicaTexto?: string;
     autorizacionDatos: string;
     autorizacionFirma: string;
 };
+
+export type VisitantesConfiguracion = {
+    version: number;
+    habilitado: boolean;
+    responsable: string;
+    contacto: string;
+    telefono: string;
+    politicaTexto: string;
+    actualizadoEn: string | null;
+    actualizadoPor: string | null;
+};
+
+export type VisitantesConfiguracionRequest = Omit<VisitantesConfiguracion, "actualizadoEn" | "actualizadoPor">;
 
 export type RegistroVisitanteRequest = {
     cedula: string;

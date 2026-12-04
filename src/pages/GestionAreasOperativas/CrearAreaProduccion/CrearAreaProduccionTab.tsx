@@ -11,14 +11,13 @@ import CategoriaHabilitadaPickerModal from '../components/CategoriaHabilitadaPic
 import { AreaOperativaMutationDTO, CategoriaHabilitada } from '../ConsultaAreasOperativas/types.ts';
 import { LuSearch } from 'react-icons/lu';
 import AreaMpsSettings from '../components/AreaMpsSettings';
-import type { AlcanceEjecucion, AlcanceMps, VisibilidadMps } from '../../../api/mpsAreaConfig';
+import type { AlcanceMps, VisibilidadMps } from '../../../api/mpsAreaConfig';
 
 function CrearAreaProduccionTab() {
     const [nombre, setNombre] = useState('');
     const [descripcion, setDescripcion] = useState('');
     const [visibilidadMps, setVisibilidadMps] = useState<VisibilidadMps>('SOLO_OP');
     const [alcanceMps, setAlcanceMps] = useState<AlcanceMps>('TODOS');
-    const [alcanceEjecucion, setAlcanceEjecucion] = useState<AlcanceEjecucion>('AMBOS');
     const [requiereEquipoLoteOf, setRequiereEquipoLoteOf] = useState(false);
     const [requiereReporteProduccionEtapa, setRequiereReporteProduccionEtapa] = useState(false);
     const [responsable, setResponsable] = useState<User | null>(null);
@@ -54,7 +53,6 @@ function CrearAreaProduccionTab() {
         setDescripcion('');
         setVisibilidadMps('SOLO_OP');
         setAlcanceMps('TODOS');
-        setAlcanceEjecucion('AMBOS');
         setResponsable(null);
         setCategoriasHabilitadas([]);
         setIsValidatingResponsable(false);
@@ -80,7 +78,6 @@ function CrearAreaProduccionTab() {
             descripcion: descripcion.trim(),
             visibilidadMps,
             alcanceMps,
-            alcanceEjecucion,
             requiereEquipoLoteOf,
             requiereReporteProduccionEtapa,
             responsableId: responsable!.id,
@@ -234,10 +231,10 @@ function CrearAreaProduccionTab() {
                     )}
                 </Field.Root>
 
-                <AreaMpsSettings visibilidad={visibilidadMps} alcance={alcanceMps} alcanceEjecucion={alcanceEjecucion}
+                <AreaMpsSettings visibilidad={visibilidadMps} alcance={alcanceMps}
                     requiereEquipoLoteOf={requiereEquipoLoteOf} onRequiereEquipoLoteOfChange={setRequiereEquipoLoteOf}
                     onVisibilidadChange={setVisibilidadMps} onAlcanceChange={setAlcanceMps}
-                    onAlcanceEjecucionChange={setAlcanceEjecucion} disabled={isSubmitting} />
+                    disabled={isSubmitting} />
 
                 <Field.Root disabled={isSubmitting}>
                     <Field.Label>Reporte de cantidades observadas del área</Field.Label>

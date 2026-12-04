@@ -15,6 +15,9 @@ export function toFlowNodes(ruta: RutaProcesoCatDTO): Node<RutaProcesoNodeData>[
         data: {
             label: node.label || node.areaOperativaNombre || 'Sin asignar',
             semiterminadoIds: [...(node.semiterminadoIds ?? [])],
+            semiterminadoProducidoIds: [...(node.semiterminadoProducidoIds ?? [])],
+            semiterminadosProducidos: node.semiterminadosProducidos ?? [],
+            semiterminadosConsumidos: node.semiterminadosConsumidos ?? [],
             areaOperativaId: node.areaOperativaId,
             areaOperativaNombre: node.areaOperativaNombre,
             procesoProduccionId: node.procesoProduccionId ?? null,
@@ -77,6 +80,10 @@ export function validateRuta(nodes: RutaNode[], edges: RutaEdge[]): RutaValidati
 
         const areaId = node.data.areaOperativaId;
         const semiterminados = node.data.semiterminadoIds ?? [];
+        const producidos = node.data.semiterminadoProducidoIds ?? [];
+        if (areaId === ALMACEN_GENERAL_ID && producidos.length > 0) errors.push("Almacén General no puede tener semiterminados producidos asignados a la ruta.");
+        if (producidos.some(id => !id.trim()) || new Set(producidos).size !== producidos.length) errors.push("Los semiterminados producidos deben tener códigos válidos sin repetir.");
+        if (producidos.some(id => semiterminados.includes(id))) errors.push("Un nodo no puede producir y consumir el mismo semiterminado.");
         if (areaId === ALMACEN_GENERAL_ID && semiterminados.length > 0) errors.push("Almacen General no puede consumir semiterminados asignados a la ruta.");
         if (semiterminados.some(id => !id.trim()) || new Set(semiterminados).size !== semiterminados.length) errors.push("Las asignaciones de semiterminados deben tener códigos válidos sin repetir.");
         for (const productoId of semiterminados) {
@@ -328,8 +335,10 @@ export function normalizeLayoutCoordinate(value: number): number {
 export function buildSemanticSignature(
     nodes: Node<RutaProcesoNodeData>[],
     edges: Edge[],
+    rolesSchemaVersion: 1 | null = null,
 ): string {
     return JSON.stringify({
+        rolesSchemaVersion,
         nodes: nodes
             .map((node) => ({
                 id: node.id,
@@ -337,6 +346,7 @@ export function buildSemanticSignature(
                 procesoProduccionId: node.data.procesoProduccionId ?? null,
                 label: node.data.label ?? "",
                 semiterminadoIds: [...(node.data.semiterminadoIds ?? [])].sort(),
+                semiterminadoProducidoIds: [...(node.data.semiterminadoProducidoIds ?? [])].sort(),
                 hasLeftHandle: node.data.hasLeftHandle ?? true,
                 hasRightHandle: node.data.hasRightHandle ?? true,
                 duracionEstimadaMinutos: node.data.duracionEstimadaMinutos ?? 0,

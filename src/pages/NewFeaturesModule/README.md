@@ -56,7 +56,8 @@ Mientras la novedad esté dentro de su plazo de vigencia:
   `requiredTabs` exige además todos los permisos indicados del mismo módulo
   (editar desde el catálogo: Modificaciones ≥ 3 y Process Designer ≥ 2).
   `requiresBatchRecord` exige el flujo OF habilitado, incluso para master;
-  `area.requiresOf` excluye responsables de áreas Solo OP (ausente: AMBOS).
+  Los avisos del panel no infieren compatibilidad OP/OF desde el alcance global
+  heredado del área: la participación de nuevas OP se determina por ruta y receta.
   Estas condiciones se reciben de sesión/directivas; su filtro vive aquí.
   Para funciones con condiciones adicionales, incorporarlas al filtro antes de anunciarlas.
 - El catálogo del frontend controla visibilidad, no confidencialidad ni autorización

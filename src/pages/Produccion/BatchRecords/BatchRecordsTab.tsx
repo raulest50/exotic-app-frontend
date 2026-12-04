@@ -452,7 +452,7 @@ export default function BatchRecordsTab() {
                                 <Box key={`origen-${vinculo.loteId}-${vinculo.batchRecordId ?? "externo"}-${index}`} py={2} borderBottomWidth="1px">
                                     <HStack justify="space-between" align="start">
                                         <Box><Text fontWeight="semibold">{vinculo.lote}</Text><Text fontSize="sm" color="app.textMuted">{vinculo.productoId} · {vinculo.productoNombre}</Text></Box>
-                                        <Badge colorPalette="purple">{vinculo.ordenFabricacionId ? `OF-${vinculo.ordenFabricacionId}` : vinculo.ordenProduccionId ? `OP-${vinculo.ordenProduccionId}` : "Externo"}</Badge>
+                                        <Badge colorPalette={vinculo.ordenFabricacionId || vinculo.ordenProduccionId ? "purple" : "orange"}>{vinculo.ordenFabricacionId ? `OF-${vinculo.ordenFabricacionId}` : vinculo.ordenProduccionId ? `OP-${vinculo.ordenProduccionId}` : "Orden de origen no registrada"}</Badge>
                                     </HStack>
                                     {vinculo.cantidad != null ? <Text fontSize="sm">Consumido: {vinculo.cantidad} {vinculo.unidadMedida ?? ""}</Text> : null}
                                     {vinculo.batchRecordCodigo ? <Text fontSize="xs" color="app.textSubtle">Expediente {vinculo.batchRecordCodigo}</Text> : null}
@@ -465,7 +465,7 @@ export default function BatchRecordsTab() {
                                 <Box key={`destino-${vinculo.loteId}-${vinculo.batchRecordId ?? "externo"}-${index}`} py={2} borderBottomWidth="1px">
                                     <HStack justify="space-between" align="start">
                                         <Box><Text fontWeight="semibold">{vinculo.lote}</Text><Text fontSize="sm" color="app.textMuted">{vinculo.productoId} · {vinculo.productoNombre}</Text></Box>
-                                        <Badge colorPalette="teal">{vinculo.ordenFabricacionId ? `OF-${vinculo.ordenFabricacionId}` : vinculo.ordenProduccionId ? `OP-${vinculo.ordenProduccionId}` : "Destino"}</Badge>
+                                        <Badge colorPalette={vinculo.ordenFabricacionId || vinculo.ordenProduccionId ? "teal" : "orange"}>{vinculo.ordenFabricacionId ? `OF-${vinculo.ordenFabricacionId}` : vinculo.ordenProduccionId ? `OP-${vinculo.ordenProduccionId}` : "Orden de destino no registrada"}</Badge>
                                     </HStack>
                                     {vinculo.cantidad != null ? <Text fontSize="sm">Cantidad vinculada: {vinculo.cantidad} {vinculo.unidadMedida ?? ""}</Text> : null}
                                     {vinculo.batchRecordCodigo ? <Text fontSize="xs" color="app.textSubtle">Expediente {vinculo.batchRecordCodigo}</Text> : null}

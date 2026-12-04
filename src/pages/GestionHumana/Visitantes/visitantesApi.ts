@@ -1,6 +1,18 @@
 import axios from "axios";
 import EndPointsURL from "../../../api/EndPointsURL";
-import type { AvisoVisitantes, FiltrosVisitantes, PaginaVisitantes, ReciboVisitante, RegistroVisitante, RegistroVisitanteRequest } from "./types";
+import type { AvisoVisitantes, FiltrosVisitantes, PaginaVisitantes, ReciboVisitante, RegistroVisitante, RegistroVisitanteRequest, VisitantesConfiguracion, VisitantesConfiguracionRequest } from "./types";
+
+export async function obtenerConfiguracionVisitantes(signal: AbortSignal): Promise<VisitantesConfiguracion> {
+    return (await axios.get<VisitantesConfiguracion>(`${EndPointsURL.getDomain()}/api/visitantes/configuracion`, {
+        signal, timeout: 30_000,
+    })).data;
+}
+
+export async function guardarConfiguracionVisitantes(body: VisitantesConfiguracionRequest, signal: AbortSignal): Promise<VisitantesConfiguracion> {
+    return (await axios.put<VisitantesConfiguracion>(`${EndPointsURL.getDomain()}/api/visitantes/configuracion`, body, {
+        signal, timeout: 30_000,
+    })).data;
+}
 
 export async function obtenerAvisoVisitantes(signal: AbortSignal): Promise<AvisoVisitantes> {
     const response = await fetch(`${EndPointsURL.getDomain()}/api/public/visitantes/aviso`, {
@@ -27,7 +39,7 @@ export async function registrarVisitante(body: RegistroVisitanteRequest): Promis
         signal: AbortSignal.timeout(30_000),
     });
     if (!response.ok) {
-        if (response.status === 400) throw new Error("Revise los datos obligatorios y las autorizaciones. Si el aviso de privacidad cambió, recargue el formulario.");
+        if (response.status === 400) throw new Error("Revise los datos obligatorios y las autorizaciones. Si el aviso de privacidad cambió, actualice el aviso y vuelva a autorizar.");
         if (response.status === 413) throw new Error("La firma supera el tamaño permitido. Límpiela y vuelva a dibujarla.");
         if (response.status === 503) throw new Error("El registro está temporalmente fuera de servicio. Diríjase a recepción.");
         if (response.status === 429) throw new Error("Se han recibido varios registros en poco tiempo. Espere un minuto e intente nuevamente.");

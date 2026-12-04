@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type RefObject } from "react";
 import axios from "axios";
 import {
     Badge,
@@ -23,6 +23,8 @@ interface Props {
     onClose: () => void;
     onSelect: (proceso: ProcesoRutaOption) => void;
     currentProcesoId?: number | null;
+    portalContainer?: RefObject<HTMLDivElement | null>;
+    finalFocusEl?: () => HTMLElement | null;
 }
 
 interface PageResponse<T> {
@@ -37,6 +39,8 @@ export default function ProcesoProduccionRutaPicker({
     onClose,
     onSelect,
     currentProcesoId,
+    portalContainer,
+    finalFocusEl,
 }: Props) {
     const endpoint = useMemo(
         () => new EndPointsURL().get_ruta_proceso_cat_procesos_disponibles,
@@ -98,12 +102,12 @@ export default function ProcesoProduccionRutaPicker({
     };
 
     return (
-        <Dialog.Root open={isOpen} size="xl" onOpenChange={({ open }) => {
+        <Dialog.Root open={isOpen} size="xl" finalFocusEl={finalFocusEl} onOpenChange={({ open }) => {
             if (!open) onClose();
         }}>
-            <Portal>
-                <Dialog.Backdrop />
-                <Dialog.Positioner>
+            <Portal container={portalContainer}>
+                <Dialog.Backdrop zIndex={10005} />
+                <Dialog.Positioner zIndex={10006}>
                     <Dialog.Content maxW="3xl">
                         <Dialog.Header>
                             <Dialog.Title>Seleccionar proceso de producción</Dialog.Title>

@@ -232,9 +232,9 @@ export default function AreaOperativaConsumoSemiterminadosPanel({ ordenId, segui
                         {contexto.puedeRegistrar && <Button size="sm" variant="outline" alignSelf="start" disabled={bloqueado || productoCargando !== null} loading={productoCargando === requerimiento.productoId} onClick={() => void cargarLotes(requerimiento.productoId)}>{disponibles ? "Actualizar lotes y saldos" : "Seleccionar lotes"}</Button>}
                         {disponibles?.length === 0 && <Text fontSize="sm">No hay lotes disponibles para este semiterminado.</Text>}
                         {disponibles && disponibles.length > 0 && <Table.ScrollArea><Table.Root size="sm">
-                            <Table.Header><Table.Row><Table.ColumnHeader>Lote</Table.ColumnHeader><Table.ColumnHeader>Calidad / vencimiento</Table.ColumnHeader><Table.ColumnHeader textAlign="end">Disponible</Table.ColumnHeader><Table.ColumnHeader>Cantidad a consumir</Table.ColumnHeader></Table.Row></Table.Header>
+                            <Table.Header><Table.Row><Table.ColumnHeader>Lote / procedencia</Table.ColumnHeader><Table.ColumnHeader>Calidad / vencimiento</Table.ColumnHeader><Table.ColumnHeader textAlign="end">Disponible</Table.ColumnHeader><Table.ColumnHeader>Cantidad a consumir</Table.ColumnHeader></Table.Row></Table.Header>
                             <Table.Body>{disponibles.map((lote) => <Table.Row key={lote.loteId}>
-                                <Table.Cell>{lote.batchNumber}</Table.Cell>
+                                <Table.Cell><Text>{lote.batchNumber}</Text>{lote.ordenFabricacionOrigenId != null ? <Badge mt={1} colorPalette="purple">OF-{lote.ordenFabricacionOrigenId}</Badge> : <Text fontSize="xs" color="fg.warning">OF de origen no registrada · se permite consumir</Text>}{lote.batchRecordOrigenCodigo && <Text fontSize="xs" color="fg.muted">Expediente {lote.batchRecordOrigenCodigo}</Text>}</Table.Cell>
                                 <Table.Cell><Badge variant="subtle">{lote.estadoCalidad ?? "Sin estado"}</Badge><Text fontSize="xs">{lote.fechaVencimiento ?? "Sin vencimiento"}</Text></Table.Cell>
                                 <Table.Cell textAlign="end" whiteSpace="nowrap">{lote.cantidadDisponible} {requerimiento.unidadMedida}</Table.Cell>
                                 <Table.Cell><Field.Root minW="32"><Field.Label srOnly>Cantidad de {requerimiento.productoNombre}, lote {lote.batchNumber}</Field.Label><Input size="sm" inputMode="decimal" maxLength={19} disabled={bloqueado} value={cantidades[requerimiento.productoId]?.[lote.loteId] ?? ""} placeholder="0.0000" onChange={(event) => {
@@ -256,7 +256,7 @@ export default function AreaOperativaConsumoSemiterminadosPanel({ ordenId, segui
                 <Text fontWeight="semibold" fontSize="sm">Consumos registrados</Text>
                 {contexto.registros.map((registro) => <Box key={registro.transaccionId} borderWidth="1px" borderRadius="md" p={3} fontSize="sm">
                     <Text fontWeight="medium">Transacción {registro.transaccionId} · {new Date(registro.fecha).toLocaleString("es-CO")} · {registro.usuario}</Text>
-                    {registro.items.map((item) => <Text key={`${item.productoId}:${item.loteId}`}>{contexto.requerimientos.find((req) => req.productoId === item.productoId)?.productoNombre ?? item.productoId} · Lote {item.batchNumber}: {item.cantidad}</Text>)}
+                    {registro.items.map((item) => <Box key={`${item.productoId}:${item.loteId}`} mt={2}><Text>{contexto.requerimientos.find((req) => req.productoId === item.productoId)?.productoNombre ?? item.productoId} · Lote {item.batchNumber}: {item.cantidad}</Text><Text fontSize="xs" color={item.ordenFabricacionOrigenId != null ? "fg.muted" : "fg.warning"}>{item.ordenFabricacionOrigenId != null ? `OF-${item.ordenFabricacionOrigenId}` : "OF de origen no registrada"}{item.batchRecordOrigenCodigo ? ` · Expediente ${item.batchRecordOrigenCodigo}` : ""}</Text></Box>)}
                     {registro.observaciones && <Text whiteSpace="pre-wrap" color="app.textMuted">{registro.observaciones}</Text>}
                 </Box>)}
             </Stack>}

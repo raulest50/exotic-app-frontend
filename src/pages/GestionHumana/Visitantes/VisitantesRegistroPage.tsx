@@ -31,7 +31,13 @@ export default function VisitantesRegistroPage() {
         const controller = new AbortController();
         setCargandoAviso(true);
         void obtenerAvisoVisitantes(controller.signal).then((data) => {
-            if (!controller.signal.aborted) setAviso(data);
+            if (controller.signal.aborted) return;
+            setAviso(data);
+            setAceptaDatos(false);
+            setAutorizaFirma(false);
+            setFirma(null);
+            setErroresFormulario((actual) => ({ ...actual, aceptaDatosPersonales: undefined, firma: undefined }));
+            setError("");
         }).catch(() => {
             if (!controller.signal.aborted) setAviso(null);
         }).finally(() => { if (!controller.signal.aborted) setCargandoAviso(false); });
@@ -211,13 +217,19 @@ export default function VisitantesRegistroPage() {
                                         <Field.ErrorText>{erroresFormulario.motivoOtro}</Field.ErrorText>
                                     </Field.Root>}
                                     {cargandoAviso ? <Text role="status" fontSize="sm">Consultando aviso de privacidad…</Text> : !aviso?.disponible ? <Stack gap={2}>
-                                        <Text role="alert" color="fg.error">El registro está temporalmente fuera de servicio. Diríjase a recepción.</Text>
+                                        <Text role="alert" color="fg.error">{aviso === null
+                                            ? "No fue posible consultar la disponibilidad del registro. Revise su conexión e intente nuevamente."
+                                            : "El registro está temporalmente fuera de servicio. Diríjase a recepción."}</Text>
                                         <Button type="button" variant="outline" size="sm" onClick={() => setRevisionAviso((value) => value + 1)}>Volver a consultar disponibilidad</Button>
                                     </Stack> : <Stack gap={4}>
                                         <Box borderWidth="1px" rounded="md" p={3}>
                                             <Text fontWeight="semibold" fontSize="sm">Datos personales</Text>
                                             <Text fontSize="sm" color="fg.muted" overflowWrap="anywhere">{aviso.texto}</Text>
-                                            <Link href={aviso.politicaUrl} target="_blank" rel="noopener noreferrer" fontSize="sm">Política de tratamiento de datos</Link>
+                                            {aviso.politicaTexto && <Box as="section" aria-labelledby="visitantes-politica-titulo" mt={3}>
+                                                <Heading as="h2" id="visitantes-politica-titulo" size="sm" mb={2}>Política de tratamiento de datos</Heading>
+                                                <Text fontSize="sm" whiteSpace="pre-wrap" overflowWrap="anywhere">{aviso.politicaTexto}</Text>
+                                            </Box>}
+                                            {aviso.politicaUrl?.trim() && <Link href={aviso.politicaUrl} target="_blank" rel="noopener noreferrer" fontSize="sm">Política de tratamiento de datos</Link>}
                                         </Box>
                                         <Field.Root required invalid={!!erroresFormulario.aceptaDatosPersonales}>
                                             <Checkbox.Root checked={aceptaDatos} onCheckedChange={({ checked }) => { setAceptaDatos(checked === true); setErroresFormulario((value) => ({ ...value, aceptaDatosPersonales: undefined })); }}>
@@ -237,6 +249,7 @@ export default function VisitantesRegistroPage() {
                                     </Stack>}
                                     <Text fontSize="sm" color="fg.muted">La fecha y hora de su llegada se registran automáticamente al enviar.</Text>
                                     {error && <Text role="alert" color="fg.error">{error}</Text>}
+                                    {error && aviso?.disponible && <Button type="button" variant="outline" disabled={guardando || cargandoAviso} onClick={() => setRevisionAviso((value) => value + 1)}>Actualizar aviso de privacidad</Button>}
                                     <Button type="submit" colorPalette="teal" loading={guardando} loadingText="Registrando visita…" disabled={guardando || cargandoAviso || !aviso?.disponible} w="full">Registrar visita</Button>
                                 </Fieldset.Root>
                             </form>

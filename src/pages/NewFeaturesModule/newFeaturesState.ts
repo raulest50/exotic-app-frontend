@@ -56,8 +56,7 @@ export function canShowFeature(feature: NewFeature, session: NewFeaturesSession)
     if (!session.ready || !session.identity) return false;
     const rule = feature.access;
     if (rule.kind === "home") return !session.isAreaResponsable;
-    if (rule.kind === "area") return session.isAreaResponsable
-        && (!rule.requiresOf || (session.areaExecution ?? "AMBOS") !== "SOLO_OP");
+    if (rule.kind === "area") return session.isAreaResponsable;
     if (rule.kind === "supermaster") return !session.isAreaResponsable && Boolean(session.canAccessSuperMasterDirectives);
     if (session.isAreaResponsable || (rule.masterOnly && !session.isMasterLike)) return false;
     if (rule.requiresBatchRecord && !session.batchRecordWorkflowEnabled) return false;

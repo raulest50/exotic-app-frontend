@@ -21,7 +21,8 @@ import { useAppToast } from "@/components/ui/use-app-toast";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import MyHeader from "../../components/MyHeader";
 import { Modulo } from "../Usuarios/GestionUsuarios/types";
-import { useTabPermission } from "../../auth/usePermissions";
+import { useAccesosReady, useAccessSnapshot, useTabPermission } from "../../auth/usePermissions";
+import { effectiveExactTabNivelFromSnapshot } from "../../auth/accessHelpers";
 import {
     createEmpresaIdentidadLegalVersion,
     getEmpresaIdentidadLegalVersiones,
@@ -31,9 +32,11 @@ import {
 } from "../../api/EmpresaIdentidadLegalApi";
 import LogoDocumentalOcmSection from "./components/LogoDocumentalOcmSection";
 import JornadaLaboralSection from "./components/JornadaLaboralSection";
+import VisitantesConfiguracionSection from "./components/VisitantesConfiguracionSection";
 
 const TAB_IDENTIDAD_LEGAL = "IDENTIDAD_LEGAL";
 const TAB_JORNADA_LABORAL = "JORNADA_LABORAL";
+const TAB_REGISTRO_VISITANTES = "REGISTRO_VISITANTES";
 
 const FIELD_LABELS: Record<keyof EmpresaIdentidadLegalVersionPayload, string> = {
     razonSocial: "Razon social",
@@ -69,6 +72,10 @@ export default function AdministracionGlobalPage() {
         nivel: nivelJornadaLaboral,
         ready: jornadaLaboralReady,
     } = useTabPermission(Modulo.ADMINISTRACION_GLOBAL, TAB_JORNADA_LABORAL);
+    const acceso = useAccessSnapshot();
+    const { accesosReady: registroVisitantesReady } = useAccesosReady();
+    const nivelRegistroVisitantes = effectiveExactTabNivelFromSnapshot(acceso, Modulo.ADMINISTRACION_GLOBAL, TAB_REGISTRO_VISITANTES);
+    const canSeeRegistroVisitantes = nivelRegistroVisitantes >= 1;
     const [vigente, setVigente] = useState<EmpresaIdentidadLegalVersion | null>(null);
     const [versiones, setVersiones] = useState<EmpresaIdentidadLegalVersion[]>([]);
     const [form, setForm] = useState<EmpresaIdentidadLegalVersionPayload>(EMPTY_FORM);
@@ -76,13 +83,15 @@ export default function AdministracionGlobalPage() {
     const [saving, setSaving] = useState(false);
     const [selectedTab, setSelectedTab] = useState("");
 
-    const ready = identidadLegalReady && jornadaLaboralReady;
-    const canSeeAnyTab = canSeeIdentidadLegal || canSeeJornadaLaboral;
+    const ready = identidadLegalReady && jornadaLaboralReady && registroVisitantesReady;
+    const canSeeAnyTab = canSeeIdentidadLegal || canSeeJornadaLaboral || canSeeRegistroVisitantes;
     const canEditIdentidadLegal = nivelIdentidadLegal >= 2;
     const canEditJornadaLaboral = nivelJornadaLaboral >= 2;
+    const canEditRegistroVisitantes = nivelRegistroVisitantes >= 2;
     const visibleTabValues = [
         canSeeIdentidadLegal ? TAB_IDENTIDAD_LEGAL : null,
         canSeeJornadaLaboral ? TAB_JORNADA_LABORAL : null,
+        canSeeRegistroVisitantes ? TAB_REGISTRO_VISITANTES : null,
     ].filter((value): value is string => value !== null);
     const activeTab = visibleTabValues.includes(selectedTab)
         ? selectedTab
@@ -208,7 +217,7 @@ export default function AdministracionGlobalPage() {
             <MyHeader title="Administracion Global" />
             <Flex direction="column" w="full" h="full">
                 <Tabs.Root value={activeTab} onValueChange={({ value }) => setSelectedTab(value)}>
-                    <Tabs.List>
+                    <Tabs.List flexWrap="wrap">
                         {canSeeIdentidadLegal && (
                             <Tabs.Trigger
                                 value={TAB_IDENTIDAD_LEGAL}
@@ -227,6 +236,16 @@ export default function AdministracionGlobalPage() {
                                 _selected={{ bg: "app.tabSelected" }}
                             >
                                 Jornada Laboral
+                            </Tabs.Trigger>
+                        )}
+                        {canSeeRegistroVisitantes && (
+                            <Tabs.Trigger
+                                value={TAB_REGISTRO_VISITANTES}
+                                borderRadius={0}
+                                _active={{ bg: "app.tabSelected" }}
+                                _selected={{ bg: "app.tabSelected" }}
+                            >
+                                Registro de visitantes
                             </Tabs.Trigger>
                         )}
                     </Tabs.List>
@@ -392,6 +411,11 @@ export default function AdministracionGlobalPage() {
                     {canSeeJornadaLaboral && (
                         <Tabs.Content value={TAB_JORNADA_LABORAL} px={0}>
                             <JornadaLaboralSection canEdit={canEditJornadaLaboral} />
+                        </Tabs.Content>
+                    )}
+                    {canSeeRegistroVisitantes && (
+                        <Tabs.Content value={TAB_REGISTRO_VISITANTES} px={0}>
+                            <VisitantesConfiguracionSection canEdit={canEditRegistroVisitantes} />
                         </Tabs.Content>
                     )}
                 </Tabs.Root>

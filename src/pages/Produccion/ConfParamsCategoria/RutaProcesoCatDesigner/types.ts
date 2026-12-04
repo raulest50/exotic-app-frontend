@@ -15,11 +15,26 @@ export interface SemiterminadoRutaOption {
     productoId: string;
     nombre: string;
     unidadMedida: string;
+    requiereOrdenFabricacion: boolean;
+    inventareable: boolean;
+}
+
+export type SemiterminadoRutaRol = "PRODUCE" | "CONSUME";
+export type SemiterminadoSearchMode = "CODE_EXACT" | "CODE_CONTAINS" | "NAME_CONTAINS";
+export type SemiterminadoFabricacionFilter = "ALL" | "WITH_OF" | "INTEGRATED";
+export interface SemiterminadoRutaPage {
+    content: SemiterminadoRutaOption[];
+    totalElements: number;
+    totalPages: number;
+    number: number;
 }
 
 export interface RutaProcesoNodeData {
     [key: string]: unknown;
     semiterminadoIds?: string[];
+    semiterminadoProducidoIds?: string[];
+    semiterminadosProducidos?: SemiterminadoRutaOption[];
+    semiterminadosConsumidos?: SemiterminadoRutaOption[];
     label: string;
     areaOperativaId: number | null;
     areaOperativaNombre: string | null;
@@ -35,6 +50,9 @@ export interface RutaProcesoNodeData {
 
 export interface RutaProcesoNodeDTO {
     semiterminadoIds?: string[];
+    semiterminadoProducidoIds?: string[];
+    semiterminadosProducidos?: SemiterminadoRutaOption[];
+    semiterminadosConsumidos?: SemiterminadoRutaOption[];
     id: string;
     posicionX: number;
     posicionY: number;
@@ -69,6 +87,7 @@ export interface RutaProcesoLayoutUpdateDTO {
 }
 
 export interface RutaProcesoCatDTO {
+    rolesSchemaVersion?: 1 | null;
     id?: number;
     categoriaId: number;
     versionId?: number | null;

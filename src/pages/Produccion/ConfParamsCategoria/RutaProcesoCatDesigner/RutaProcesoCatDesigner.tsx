@@ -11,7 +11,6 @@ import {
     Spinner,
     Table,
     Text,
-    Switch,
     Separator,
     Field,
     List,
@@ -38,18 +37,15 @@ import axios from "axios";
 import EndPointsURL from "../../../../api/EndPointsURL.tsx";
 import AreaOperativaNode from "./AreaOperativaNode.tsx";
 import AreaOperativaPicker from "./AreaOperativaPicker.tsx";
-import ProcesoProduccionRutaPicker from "./ProcesoProduccionRutaPicker.tsx";
+import RutaProcesoNodeParametersDialog from "./RutaProcesoNodeParametersDialog";
 import {
     AreaOperativa,
-    ProcesoRutaOption,
     RutaProcesoCatDTO,
     RutaProcesoLayoutUpdateDTO,
     RutaProcesoNodeData,
-    SemiterminadoRutaOption,
 } from "./types.ts";
 import { Categoria } from "../../types.tsx";
 import {
-    ALMACEN_GENERAL_ID,
     buildLayoutSignature,
     buildSemanticSignature,
     getConnectionError,
@@ -117,7 +113,8 @@ function RutaProcesoCatDesignerContent({ categoria, onBack }: Props) {
     const [savingLayout, setSavingLayout] = useState(false);
     const [selectedElement, setSelectedElement] = useState<Node<RutaProcesoNodeData> | Edge | null>(null);
     const [isPickerOpen, setIsPickerOpen] = useState(false);
-    const [isProcesoPickerOpen, setIsProcesoPickerOpen] = useState(false);
+    const [parametersNodeId, setParametersNodeId] = useState<string | null>(null);
+    const [rolesSchemaVersion, setRolesSchemaVersion] = useState<1 | null>(1);
     const [nodeIdCounter, setNodeIdCounter] = useState(1);
     const [currentRuta, setCurrentRuta] = useState<RutaProcesoCatDTO | null>(null);
     const [versions, setVersions] = useState<RutaProcesoCatDTO[]>([]);
@@ -125,12 +122,6 @@ function RutaProcesoCatDesignerContent({ categoria, onBack }: Props) {
     const [lastSavedSemanticSignature, setLastSavedSemanticSignature] = useState<string | null>(null);
     const [lastSavedLayoutSignature, setLastSavedLayoutSignature] = useState<string | null>(null);
     const [motivoCambio, setMotivoCambio] = useState('');
-    const [semiterminadoSearch, setSemiterminadoSearch] = useState('');
-    const [semiterminadoQuery, setSemiterminadoQuery] = useState('');
-    const [semiterminadoOptions, setSemiterminadoOptions] = useState<SemiterminadoRutaOption[]>([]);
-    const [semiterminadoInfo, setSemiterminadoInfo] = useState<Record<string, SemiterminadoRutaOption>>({});
-    const [loadingSemiterminados, setLoadingSemiterminados] = useState(false);
-    const [semiterminadoError, setSemiterminadoError] = useState<string | null>(null);
 
     const boxRef = useRef<HTMLDivElement>(null);
     const [isFullScreen, setIsFullScreen] = useState(false);
@@ -151,8 +142,8 @@ function RutaProcesoCatDesignerContent({ categoria, onBack }: Props) {
     const isReadOnly = viewingHistorical;
     const isMutating = savingVersion || savingLayout;
     const semanticSignature = useMemo(
-        () => buildSemanticSignature(nodes, edges),
-        [edges, nodes],
+        () => buildSemanticSignature(nodes, edges, rolesSchemaVersion),
+        [edges, nodes, rolesSchemaVersion],
     );
     const layoutSignature = useMemo(() => buildLayoutSignature(nodes), [nodes]);
     const semanticDirty = currentRuta != null
@@ -190,6 +181,7 @@ function RutaProcesoCatDesignerContent({ categoria, onBack }: Props) {
             data: {
                 ...node.data,
                 editingDisabled: isReadOnly || isMutating,
+                onOpenParameters: () => setParametersNodeId(node.id),
                 processControls: indicators.processByNode.get(node.id),
                 finalQualityControls: indicators.finalByNode.get(node.id),
             },
@@ -202,29 +194,7 @@ function RutaProcesoCatDesignerContent({ categoria, onBack }: Props) {
         }
         return nodes.find((node) => node.id === selectedElement.id) ?? null;
     }, [nodes, selectedElement]);
-    const selectedNodeIsAlmacen = selectedNode?.data.areaOperativaId === ALMACEN_GENERAL_ID;
-    const selectedNodeId = selectedNode?.id;
-
-    useEffect(() => {
-        if (!selectedNodeId || selectedNodeIsAlmacen) return;
-        const controller = new AbortController();
-        setLoadingSemiterminados(true);
-        setSemiterminadoError(null);
-        const base = endPoints.get_ruta_proceso_cat.replace('{categoriaId}', String(categoria.categoriaId));
-        axios.get<SemiterminadoRutaOption[]>(`${base}/semiterminados-candidatos`, {
-            params: { search: semiterminadoQuery || undefined }, signal: controller.signal,
-        }).then(({ data }) => {
-            if (controller.signal.aborted) return;
-            setSemiterminadoOptions(data);
-            setSemiterminadoInfo(previous => ({ ...previous, ...Object.fromEntries(data.map(item => [item.productoId, item])) }));
-        }).catch((cause: unknown) => {
-            if (!controller.signal.aborted && !axios.isCancel(cause)) {
-                setSemiterminadoOptions([]);
-                setSemiterminadoError('No fue posible consultar los semiterminados de las recetas de esta categoría.');
-            }
-        }).finally(() => { if (!controller.signal.aborted) setLoadingSemiterminados(false); });
-        return () => controller.abort();
-    }, [categoria.categoriaId, endPoints.get_ruta_proceso_cat, selectedNodeId, selectedNodeIsAlmacen, semiterminadoQuery]);
+    const parametersNode = nodes.find(node => node.id === parametersNodeId) ?? null;
 
     const onConnect = useCallback(
         (params: Connection) => {
@@ -271,6 +241,8 @@ function RutaProcesoCatDesignerContent({ categoria, onBack }: Props) {
                 setNodes([]);
                 setEdges([]);
                 setCurrentRuta(null);
+                setRolesSchemaVersion(1);
+                setParametersNodeId(null);
                 setNodeIdCounter(1);
                 setSelectedElement(null);
                 setViewingHistorical(false);
@@ -284,10 +256,12 @@ function RutaProcesoCatDesignerContent({ categoria, onBack }: Props) {
             setNodes(loadedNodes);
             setEdges(loadedEdges);
             setCurrentRuta(ruta);
+            setRolesSchemaVersion(ruta.rolesSchemaVersion ?? null);
+            setParametersNodeId(null);
             setNodeIdCounter(getNextNodeId(ruta));
             setSelectedElement(null);
             setViewingHistorical(historical);
-            setLastSavedSemanticSignature(buildSemanticSignature(loadedNodes, loadedEdges));
+            setLastSavedSemanticSignature(buildSemanticSignature(loadedNodes, loadedEdges, ruta.rolesSchemaVersion ?? null));
             setLastSavedLayoutSignature(buildLayoutSignature(loadedNodes));
         },
         [setEdges, setNodes],
@@ -369,6 +343,7 @@ function RutaProcesoCatDesignerContent({ categoria, onBack }: Props) {
             data: {
                 label: area.nombre,
                 semiterminadoIds: [],
+                semiterminadoProducidoIds: [],
                 areaOperativaId: area.areaId,
                 areaOperativaNombre: area.nombre,
                 procesoProduccionId: null,
@@ -383,49 +358,6 @@ function RutaProcesoCatDesignerContent({ categoria, onBack }: Props) {
         };
         setNodes((currentNodes) => [...currentNodes, newNode]);
         setNodeIdCounter((currentCounter) => currentCounter + 1);
-    };
-
-    const updateSelectedNodeData = (patch: Partial<RutaProcesoNodeData>) => {
-        if (!selectedNode || isReadOnly || isMutating) {
-            return;
-        }
-
-        setNodes((currentNodes) =>
-            currentNodes.map((node) =>
-                node.id === selectedNode.id
-                    ? { ...node, data: { ...node.data, ...patch } }
-                    : node
-            )
-        );
-    };
-
-    const handleSelectedNodeDurationChange = (rawValue: string) => {
-        const parsed = Number.parseInt(rawValue, 10);
-        updateSelectedNodeData({
-            duracionEstimadaMinutos: Number.isFinite(parsed) ? Math.max(parsed, 0) : 0,
-        });
-    };
-
-    const handleSelectedNodeJornadaChange = (checked: boolean) => {
-        updateSelectedNodeData({ requiereJornadaLaboral: checked });
-    };
-
-    const handleProcesoSelected = (proceso: ProcesoRutaOption) => {
-        updateSelectedNodeData({
-            procesoProduccionId: proceso.procesoId,
-            procesoProduccionNombre: proceso.nombre,
-            poeVigenteDisponible: proceso.poeVigenteDisponible,
-            poeVigenteVersion: proceso.poeVigenteVersion,
-        });
-    };
-
-    const handleClearProceso = () => {
-        updateSelectedNodeData({
-            procesoProduccionId: null,
-            procesoProduccionNombre: null,
-            poeVigenteDisponible: false,
-            poeVigenteVersion: null,
-        });
     };
 
     const handleSave = async () => {
@@ -468,6 +400,7 @@ function RutaProcesoCatDesignerContent({ categoria, onBack }: Props) {
         try {
             const rutaDTO: RutaProcesoCatDTO = {
                 categoriaId: categoria.categoriaId,
+                rolesSchemaVersion,
                 versionId: currentRuta?.versionId ?? null,
                 layoutRevision: currentRuta?.layoutRevision ?? null,
                 motivoCambio: motivoCambio.trim() || null,
@@ -483,6 +416,7 @@ function RutaProcesoCatDesignerContent({ categoria, onBack }: Props) {
                     poeVigenteVersion: node.data.poeVigenteVersion ?? null,
                     label: node.data.label || '',
                     semiterminadoIds: [...(node.data.semiterminadoIds ?? [])].sort(),
+                    ...(rolesSchemaVersion === 1 ? { semiterminadoProducidoIds: [...(node.data.semiterminadoProducidoIds ?? [])].sort() } : {}),
                     hasLeftHandle: node.data.hasLeftHandle ?? true,
                     hasRightHandle: node.data.hasRightHandle ?? true,
                     duracionEstimadaMinutos: node.data.duracionEstimadaMinutos ?? 0,
@@ -799,6 +733,24 @@ function RutaProcesoCatDesignerContent({ categoria, onBack }: Props) {
                 </Alert.Root>
             )}
 
+            {rolesSchemaVersion !== 1 && <Alert.Root status="info" borderRadius="md">
+                <Alert.Indicator />
+                <Box>
+                    <Alert.Title>Ruta con reglas anteriores</Alert.Title>
+                    <Alert.Description>
+                        Las órdenes existentes conservan su configuración. Para definir Produce y Consume por nodo,
+                        adopta el nuevo modelo y guarda una nueva versión funcional. Mover el diagrama no cambia estas reglas.
+                    </Alert.Description>
+                    {!isReadOnly && <Button mt={3} variant="outline" disabled={isMutating} onClick={() => setRolesSchemaVersion(1)}>
+                        Adoptar roles por nodo en una nueva versión
+                    </Button>}
+                </Box>
+            </Alert.Root>}
+            {rolesSchemaVersion === 1 && <Text fontSize="sm" color="fg.muted">
+                Produce y Consume pertenecen a esta versión. La omisión de una etapa OP depende de los
+                semiterminados con OF propia requeridos por su receta y conserva cualquier consumo o trabajo OP pendiente.
+            </Text>}
+
             {!viewingHistorical && (
                 <Field.Root>
                     <Field.Label>Motivo del cambio</Field.Label>
@@ -867,7 +819,8 @@ function RutaProcesoCatDesignerContent({ categoria, onBack }: Props) {
                     connectOnClick={!isReadOnly && !isMutating}
                     nodesDraggable={!isReadOnly && !isMutating}
                     nodesConnectable={!isReadOnly && !isMutating}
-                    elementsSelectable={!isReadOnly && !isMutating}
+                    elementsSelectable={!isMutating}
+                    onNodeDoubleClick={(_, node) => { if (!isMutating) setParametersNodeId(node.id); }}
                     onSelectionChange={({ nodes: selectedNodes, edges: selectedEdges }) => {
                         if (selectedNodes.length > 0) setSelectedElement(selectedNodes[0] as Node<RutaProcesoNodeData>);
                         else if (selectedEdges.length > 0) setSelectedElement(selectedEdges[0]);
@@ -916,138 +869,12 @@ function RutaProcesoCatDesignerContent({ categoria, onBack }: Props) {
                 )}
             </Box>
 
-            {selectedNode && (
-                <Box borderWidth="1px" borderRadius="md" p={4} bg="gray.50">
-                    <Flex direction={{ base: "column", md: "row" }} gap={4} align={{ base: "stretch", md: "end" }}>
-                        <Box flex={1}>
-                            <Text fontWeight="semibold">{selectedNode.data.label || "Nodo seleccionado"}</Text>
-                            <Text fontSize="sm" color="gray.500">
-                                {selectedNode.data.areaOperativaNombre || "Área sin asignar"}
-                            </Text>
-                        </Box>
-
-                        <Field.Root maxW={{ base: "full", md: "220px" }}>
-                            <Field.Label>Duración estimada (min)</Field.Label>
-                            <Input
-                                type="number"
-                                min={0}
-                                step={1}
-                                value={selectedNode.data.duracionEstimadaMinutos ?? 0}
-                                onChange={(event) => handleSelectedNodeDurationChange(event.target.value)}
-                                disabled={isReadOnly || isMutating}
-                            />
-                        </Field.Root>
-
-                        <Field.Root display="flex" alignItems="center" gap={3} maxW={{ base: "full", md: "260px" }}>
-                            <Field.Label mb={0}>Requiere jornada laboral</Field.Label>
-                            <Switch.Root
-                                colorPalette="purple"
-                                checked={selectedNode.data.requiereJornadaLaboral !== false}
-                                onCheckedChange={({ checked }) => handleSelectedNodeJornadaChange(checked)}
-                                disabled={isReadOnly || isMutating}
-                            >
-                                <Switch.HiddenInput />
-                                <Switch.Control>
-                                    <Switch.Thumb />
-                                </Switch.Control>
-                            </Switch.Root>
-                        </Field.Root>
-                    </Flex>
-
-                    <Separator my={4} />
-                    {!selectedNodeIsAlmacen && <Box mb={4}>
-                        <Heading size="sm">Semiterminados consumidos en esta área</Heading>
-                        <Text mt={1} fontSize="sm" color="app.textSubtle">Asigne los semiterminados de las recetas de esta categoría. Cada OP usará solo los que necesite su receta congelada; las cantidades y los lotes se registran en el panel operativo.</Text>
-                        <Flex mt={3} gap={2} align="end" wrap="wrap">
-                            <Field.Root flex="1" minW="200px"><Field.Label htmlFor="ruta-semiterminado-search">Buscar semiterminado</Field.Label><Input id="ruta-semiterminado-search" value={semiterminadoSearch} onChange={e => setSemiterminadoSearch(e.target.value)} placeholder="Código o nombre" /></Field.Root>
-                            <Button variant="outline" loading={loadingSemiterminados} onClick={() => setSemiterminadoQuery(semiterminadoSearch.trim())}>Buscar</Button>
-                        </Flex>
-                        {semiterminadoError && <Text role="alert" mt={2} color="red.fg">{semiterminadoError}</Text>}
-                        <Flex mt={3} gap={2} wrap="wrap">
-                            {(selectedNode.data.semiterminadoIds ?? []).map(id => <Flex key={id} borderWidth="1px" borderRadius="md" align="center" gap={2} p={2}>
-                                <Text fontSize="sm">{id} · {semiterminadoInfo[id]?.nombre ?? 'Semiterminado asignado'}</Text>
-                                <Button size="xs" variant="outline" colorPalette="red" disabled={isReadOnly || isMutating} onClick={() => updateSelectedNodeData({ semiterminadoIds: (selectedNode.data.semiterminadoIds ?? []).filter(item => item !== id) })}>Quitar</Button>
-                            </Flex>)}
-                        </Flex>
-                        <Box mt={3} maxH="240px" overflowY="auto">
-                            {semiterminadoOptions.filter(option => !(selectedNode.data.semiterminadoIds ?? []).includes(option.productoId)).map(option => {
-                                const owner = nodes.find(node => node.id !== selectedNode.id && node.data.semiterminadoIds?.includes(option.productoId));
-                                return <Flex key={option.productoId} align="center" justify="space-between" gap={3} py={2} borderBottomWidth="1px">
-                                    <Box><Text fontSize="sm">{option.productoId} · {option.nombre} ({option.unidadMedida})</Text>{owner && <Text fontSize="xs" color="app.textSubtle">Asignado a {owner.data.label}</Text>}</Box>
-                                    <Button size="xs" variant="outline" disabled={isReadOnly || isMutating || !!owner} onClick={() => updateSelectedNodeData({ semiterminadoIds: [...(selectedNode.data.semiterminadoIds ?? []), option.productoId] })}>Asignar</Button>
-                                </Flex>;
-                            })}
-                            {!loadingSemiterminados && !semiterminadoError && semiterminadoOptions.length === 0 && <Text fontSize="sm" color="app.textSubtle">No se encontraron semiterminados candidatos.</Text>}
-                        </Box>
-                        <Text mt={2} fontSize="xs" color="app.textSubtle">Cambiar estas asignaciones requiere guardar una nueva versión funcional de la ruta.</Text>
-                    </Box>}
-                    {selectedNodeIsAlmacen ? (
-                        <Text fontSize="sm" color="app.textSubtle">
-                            Almacén General no ejecuta un proceso productivo y no requiere POE.
-                        </Text>
-                    ) : (
-                        <Box>
-                            <Flex
-                                direction={{ base: "column", md: "row" }}
-                                gap={3}
-                                align={{ base: "stretch", md: "center" }}
-                                justify="space-between"
-                            >
-                                <Box>
-                                    <Text fontSize="sm" color="app.textSubtle">Proceso de producción</Text>
-                                    <Text fontWeight="semibold">
-                                        {selectedNode.data.procesoProduccionNombre || "Sin proceso asignado"}
-                                    </Text>
-                                    {selectedNode.data.procesoProduccionId != null ? (
-                                        <Flex gap={2} mt={1} wrap="wrap">
-                                            <Badge colorPalette="purple">
-                                                ID {selectedNode.data.procesoProduccionId}
-                                            </Badge>
-                                            <Badge colorPalette={selectedNode.data.poeVigenteDisponible ? "green" : "orange"}>
-                                                {selectedNode.data.poeVigenteDisponible
-                                                    ? `POE vigente v${selectedNode.data.poeVigenteVersion}`
-                                                    : "Sin POE vigente"}
-                                            </Badge>
-                                        </Flex>
-                                    ) : null}
-                                </Box>
-                                <Flex gap={2} wrap="wrap">
-                                    <Button
-                                        variant="outline"
-                                        colorPalette="purple"
-                                        onClick={() => setIsProcesoPickerOpen(true)}
-                                        disabled={isReadOnly || isMutating}
-                                    >
-                                        {selectedNode.data.procesoProduccionId == null
-                                            ? "Asignar proceso"
-                                            : "Cambiar proceso"}
-                                    </Button>
-                                    <Button
-                                        variant="ghost"
-                                        colorPalette="red"
-                                        onClick={handleClearProceso}
-                                        disabled={isReadOnly || isMutating || selectedNode.data.procesoProduccionId == null}
-                                    >
-                                        Quitar
-                                    </Button>
-                                </Flex>
-                            </Flex>
-
-                            {selectedNode.data.procesoProduccionId != null
-                            && !selectedNode.data.poeVigenteDisponible ? (
-                                <Alert.Root status="warning" mt={3} borderRadius="md">
-                                    <Alert.Indicator />
-                                    <Alert.Description>
-                                        Este proceso no tiene un POE vigente. La ruta puede guardarse,
-                                        pero las OP creadas antes de publicar el documento conservarán
-                                        esta etapa sin POE. Las OP posteriores capturarán la versión vigente.
-                                    </Alert.Description>
-                                </Alert.Root>
-                            ) : null}
-                        </Box>
-                    )}
-                </Box>
-            )}
+            {selectedNode && <Flex gap={3} align="center" wrap="wrap" borderWidth="1px" borderRadius="md" p={3}>
+                <Text flex="1">{selectedNode.data.label} · {selectedNode.data.areaOperativaNombre}</Text>
+                <Button variant="outline" onClick={() => setParametersNodeId(selectedNode.id)} disabled={isMutating}>
+                    {isReadOnly ? "Consultar parámetros del nodo" : "Parámetros del nodo"}
+                </Button>
+            </Flex>}
 
             <Flex direction="row" gap={4} alignItems="center" flexWrap="wrap">
                 <Button
@@ -1217,12 +1044,22 @@ function RutaProcesoCatDesignerContent({ categoria, onBack }: Props) {
                 onSelect={handleAreaSelected}
                 disabledAreaIds={disabledAreaIds}
             />
-            <ProcesoProduccionRutaPicker
-                isOpen={isProcesoPickerOpen}
-                onClose={() => setIsProcesoPickerOpen(false)}
-                onSelect={handleProcesoSelected}
-                currentProcesoId={selectedNode?.data.procesoProduccionId}
-            />
+            {parametersNode && <RutaProcesoNodeParametersDialog
+                key={parametersNode.id + ":" + (currentRuta?.versionId ?? "nueva")}
+                node={parametersNode}
+                categoria={categoria}
+                versionNumber={currentRuta?.versionNumber}
+                rolesSchemaVersion={rolesSchemaVersion}
+                readOnly={isReadOnly || isMutating}
+                consumedElsewhere={nodes.filter(node => node.id !== parametersNode.id).flatMap(node => node.data.semiterminadoIds ?? [])}
+                onClose={() => setParametersNodeId(null)}
+                onApply={(data) => {
+                    if (isReadOnly || isMutating) return;
+                    setNodes(current => current.map(node => node.id === parametersNode.id ? { ...node, data } : node));
+                    setParametersNodeId(null);
+                }}
+            />}
+
         </Flex>
     );
 }
