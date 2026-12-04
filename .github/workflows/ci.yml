@@ -24,6 +24,26 @@ jobs:
           bun-version-file: .bun-version
       - run: bun install --frozen-lockfile
       - run: bun run lint
+      - name: Capture frontend artifact identity
+        continue-on-error: true
+        env:
+          SOURCE_REVISION: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          committed_at="$(git show -s --format=%cI "$SOURCE_REVISION")"
+          built_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          {
+            printf 'EXOTIC_VERSION_ORIGIN=github-actions\n'
+            printf 'EXOTIC_SOURCE_REVISION=%s\n' "$SOURCE_REVISION"
+            printf 'EXOTIC_SOURCE_COMMITTED_AT=%s\n' "$committed_at"
+            printf 'EXOTIC_SOURCE_DIRTY=false\n'
+            printf 'EXOTIC_BUILT_AT=%s\n' "$built_at"
+            printf 'EXOTIC_CI_RUN_NUMBER=%s\n' "$GITHUB_RUN_NUMBER"
+            printf 'EXOTIC_CI_RUN_ID=%s\n' "$GITHUB_RUN_ID"
+            printf 'EXOTIC_CI_RUN_ATTEMPT=%s\n' "$GITHUB_RUN_ATTEMPT"
+            printf 'EXOTIC_BUILD_RUN_ID=%s\n' "$GITHUB_RUN_ID"
+            printf 'EXOTIC_BUILD_RUN_ATTEMPT=%s\n' "$GITHUB_RUN_ATTEMPT"
+          } >> "$GITHUB_ENV"
       - run: bun run vite build
       - run: bun run test:ruta-proceso
       - name: Report staging connection

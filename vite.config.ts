@@ -1,10 +1,13 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { fileURLToPath, URL } from 'node:url'
+import { appVersionDevPlugin, readAppVersion } from './scripts/app-version.ts'
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(async ({ command, mode }) => {
+  const root = fileURLToPath(new URL('.', import.meta.url));
+  const version = await readAppVersion({ root, development: command === 'serve', building: command === 'build' });
   return {
-    plugins: [react()],
+    plugins: [react(), appVersionDevPlugin(root)],
     // Workers discover these imports after the initial crawl. Prebundle them at
     // startup so the first segmentation/reconstruction does not reload the page.
     optimizeDeps: {
@@ -30,6 +33,7 @@ export default defineConfig(({ mode }) => {
       minify: mode !== 'development' // Avoid minification for development
     },
     define: {
+      __EXOTIC_APP_VERSION__: JSON.stringify(version),
       'process.env.NODE_ENV': JSON.stringify(mode)
     }
   };

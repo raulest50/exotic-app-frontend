@@ -4,6 +4,7 @@ import { useColorMode, useColorModeValue } from "../components/ui/color-mode";
 import { useEffect, useMemo, useState } from "react";
 import type { IconType } from "react-icons";
 import SectionCard from "../components/SectionCard.tsx";
+import { AppVersionBadges } from "../components/AppVersionBadges";
 import { NewFeaturesButton, NewFeaturesCard } from "./NewFeaturesModule/NewFeaturesModule";
 import SplitText from "../components/SplitText.tsx";
 import SuperMasterOnboardingModal from "../components/SuperMasterOnboardingModal.tsx";
@@ -119,9 +120,12 @@ export default function Home() {
                 mb="1em"
                 borderBottom="0.04em solid"
             >
-                <Heading as="h2" size={{ base: "lg", md: "xl" }} fontFamily="Comfortaa Variable">
-                    Inicio
-                </Heading>
+                <Flex align="center" gap={3} wrap="wrap" flexShrink={0}>
+                    <Heading as="h2" size={{ base: "lg", md: "xl" }} fontFamily="Comfortaa Variable">
+                        Inicio
+                    </Heading>
+                    <AppVersionBadges />
+                </Flex>
                 <Flex gap={2} wrap="wrap" justify={{ base: "flex-start", md: "flex-end" }} align="center">
                     <NewFeaturesButton />
                     <Box

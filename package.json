@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "version:info": "bun scripts/app-version.ts",
     "build": "tsc && vite build",
     "build:dev": "tsc && vite build --mode development",
     "lint": "eslint . --config eslint.gate.config.js --max-warnings 0",

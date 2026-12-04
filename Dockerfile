@@ -6,12 +6,23 @@ RUN bun install --frozen-lockfile
 COPY . .
 ARG DEPLOYMENT_ENVIRONMENT
 ARG DEPLOYMENT_IP=34.30.31.30
+ARG EXOTIC_VERSION_ORIGIN
+ARG EXOTIC_SOURCE_REVISION
+ARG EXOTIC_SOURCE_COMMITTED_AT
+ARG EXOTIC_SOURCE_DIRTY
+ARG EXOTIC_BUILT_AT
+ARG EXOTIC_CI_RUN_NUMBER
+ARG EXOTIC_CI_RUN_ID
+ARG EXOTIC_CI_RUN_ATTEMPT
+ARG EXOTIC_BUILD_RUN_ID
+ARG EXOTIC_BUILD_RUN_ATTEMPT
 RUN set -eu; \
     case "$DEPLOYMENT_ENVIRONMENT" in \
       staging) public_segment=staging; prefix=staging ;; \
       production) public_segment=prod; prefix=prod ;; \
       *) echo 'DEPLOYMENT_ENVIRONMENT must be staging or production' >&2; exit 2 ;; \
     esac; \
+    export EXOTIC_BUILT_AT="${EXOTIC_BUILT_AT:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"; \
     unset VITE_API_BASE_URL VITE_APP_ENV; \
     bun run vite build --base=/ --outDir=/out/ssh; \
     VITE_APP_ENV="$DEPLOYMENT_ENVIRONMENT" VITE_API_BASE_URL="https://mrp.api.${public_segment}.exotic.com.co" \

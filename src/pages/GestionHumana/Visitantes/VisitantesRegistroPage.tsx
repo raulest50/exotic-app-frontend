@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Box, Button, Checkbox, Container, Field, Fieldset, Heading, Image, Input, Link, NativeSelect, Stack, Text, Textarea } from "@chakra-ui/react";
-import { LuCheck } from "react-icons/lu";
+import { Box, Button, Checkbox, Collapsible, Container, Field, Fieldset, Heading, Image, Input, Link, NativeSelect, Stack, Text, Textarea } from "@chakra-ui/react";
+import { LuCheck, LuChevronDown } from "react-icons/lu";
 import { deploymentPath } from "../../../utils/deploymentPaths";
 import { obtenerAvisoVisitantes, registrarVisitante } from "./visitantesApi";
 import { GENEROS_REGISTRO_VISITANTE, MOTIVOS_VISITA, TIPOS_INGRESO, type AvisoVisitantes, type GeneroRegistroVisitante, type MotivoVisita, type ReciboVisitante, type TipoIngreso } from "./types";
@@ -225,10 +225,22 @@ export default function VisitantesRegistroPage() {
                                         <Box borderWidth="1px" rounded="md" p={3}>
                                             <Text fontWeight="semibold" fontSize="sm">Datos personales</Text>
                                             <Text fontSize="sm" color="fg.muted" overflowWrap="anywhere">{aviso.texto}</Text>
-                                            {aviso.politicaTexto && <Box as="section" aria-labelledby="visitantes-politica-titulo" mt={3}>
-                                                <Heading as="h2" id="visitantes-politica-titulo" size="sm" mb={2}>Política de tratamiento de datos</Heading>
-                                                <Text fontSize="sm" whiteSpace="pre-wrap" overflowWrap="anywhere">{aviso.politicaTexto}</Text>
-                                            </Box>}
+                                            {aviso.politicaTexto && <Collapsible.Root key={aviso.version} mt={3}>
+                                                <Collapsible.Trigger asChild>
+                                                    <Button type="button" variant="outline" size="sm" w="full" justifyContent="space-between">
+                                                        <Collapsible.Context>{({ open }) => open ? "Ocultar política" : "Ver política completa"}</Collapsible.Context>
+                                                        <Collapsible.Indicator asChild _open={{ transform: "rotate(180deg)" }}>
+                                                            <LuChevronDown aria-hidden="true" />
+                                                        </Collapsible.Indicator>
+                                                    </Button>
+                                                </Collapsible.Trigger>
+                                                <Collapsible.Content>
+                                                    <Box as="section" aria-labelledby="visitantes-politica-titulo" pt={3}>
+                                                        <Heading as="h2" id="visitantes-politica-titulo" size="sm" mb={2}>Política de tratamiento de datos</Heading>
+                                                        <Text fontSize="sm" whiteSpace="pre-wrap" overflowWrap="anywhere">{aviso.politicaTexto}</Text>
+                                                    </Box>
+                                                </Collapsible.Content>
+                                            </Collapsible.Root>}
                                             {aviso.politicaUrl?.trim() && <Link href={aviso.politicaUrl} target="_blank" rel="noopener noreferrer" fontSize="sm">Política de tratamiento de datos</Link>}
                                         </Box>
                                         <Field.Root required invalid={!!erroresFormulario.aceptaDatosPersonales}>
@@ -237,15 +249,18 @@ export default function VisitantesRegistroPage() {
                                             </Checkbox.Root>
                                             <Field.ErrorText>{erroresFormulario.aceptaDatosPersonales}</Field.ErrorText>
                                         </Field.Root>
-                                        <Checkbox.Root checked={autorizaFirma} onCheckedChange={({ checked }) => { setAutorizaFirma(checked === true); setFirma(null); setErroresFormulario((value) => ({ ...value, firma: undefined })); }}>
-                                            <Checkbox.HiddenInput /><Checkbox.Control /><Checkbox.Label>{aviso.autorizacionFirma}</Checkbox.Label>
-                                        </Checkbox.Root>
-                                        {autorizaFirma && <Box id="visitante-firma" tabIndex={-1}>
-                                            <Text fontWeight="semibold" mb={2}>Firma de ingreso (opcional)</Text>
-                                            <FirmaCanvas disabled={guardando} onChange={(value) => { setFirma(value); setErroresFormulario((anterior) => ({ ...anterior, firma: undefined })); }} onError={setError} />
-                                            <Text fontSize="sm" color="fg.muted">Si no puede dibujar, desactive esta opción y continúe sin firma.</Text>
-                                            {erroresFormulario.firma && <Text role="alert" color="fg.error" fontSize="sm">{erroresFormulario.firma}</Text>}
-                                        </Box>}
+                                        <Stack as="section" aria-labelledby="visitante-firma-titulo" borderWidth="1px" rounded="md" p={3} gap={3}>
+                                            <Heading as="h2" id="visitante-firma-titulo" size="sm">Firma del visitante (opcional)</Heading>
+                                            <Text fontSize="sm" color="fg.muted">Puede continuar sin firmar. Marque la autorización para habilitar el recuadro de firma.</Text>
+                                            <Checkbox.Root checked={autorizaFirma} onCheckedChange={({ checked }) => { setAutorizaFirma(checked === true); setFirma(null); setErroresFormulario((value) => ({ ...value, firma: undefined })); }}>
+                                                <Checkbox.HiddenInput /><Checkbox.Control /><Checkbox.Label>{aviso.autorizacionFirma}</Checkbox.Label>
+                                            </Checkbox.Root>
+                                            {autorizaFirma && <Box id="visitante-firma" tabIndex={-1}>
+                                                <FirmaCanvas disabled={guardando} onChange={(value) => { setFirma(value); setErroresFormulario((anterior) => ({ ...anterior, firma: undefined })); }} onError={setError} />
+                                                <Text fontSize="sm" color="fg.muted">Para continuar sin firma, desmarque la autorización; se borrará el dibujo.</Text>
+                                                {erroresFormulario.firma && <Text role="alert" color="fg.error" fontSize="sm">{erroresFormulario.firma}</Text>}
+                                            </Box>}
+                                        </Stack>
                                     </Stack>}
                                     <Text fontSize="sm" color="fg.muted">La fecha y hora de su llegada se registran automáticamente al enviar.</Text>
                                     {error && <Text role="alert" color="fg.error">{error}</Text>}
