@@ -26,7 +26,6 @@ export default function DespejeAreaConfig({ areaId, isReadOnly = false, onBusyCh
     const [nombreFamilia, setNombreFamilia] = useState("");
     const [requiereDespeje, setRequiereDespeje] = useState(false);
     const [requiereRevision, setRequiereRevision] = useState(false);
-    const [confirmaLinea, setConfirmaLinea] = useState(false);
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -52,7 +51,6 @@ export default function DespejeAreaConfig({ areaId, isReadOnly = false, onBusyCh
             if (actualizarSeleccion) {
                 setRequiereDespeje(data.requiereDespeje);
                 setRequiereRevision(data.requiereRevision);
-                setConfirmaLinea(false);
             }
         } catch (cause) {
             if (generation === loadGeneration.current) setError(despejeError(cause));
@@ -113,14 +111,10 @@ export default function DespejeAreaConfig({ areaId, isReadOnly = false, onBusyCh
                             <Field.HelperText color="app.textMuted">La política aplica a cada formulario del área.</Field.HelperText>
                         </Field.Root>
                     </Flex>
-                    {requiereDespeje && !config.requiereDespeje && <Field.Root required disabled={busy || readOnly}>
-                        <Field.Label>Confirmación de uso exclusivo del área</Field.Label>
-                        <NativeSelect.Root><NativeSelect.Field value={confirmaLinea ? "CONFIRMADA" : ""} onChange={(event) => setConfirmaLinea(event.target.value === "CONFIRMADA")}><option value="">Seleccione una opción</option><option value="CONFIRMADA">Confirmo que esta área corresponde a una sola línea exclusiva</option></NativeSelect.Field><NativeSelect.Indicator /></NativeSelect.Root>
-                        <Field.HelperText color="app.textMuted">Al guardar Sí, se exige despeje en los próximos inicios y reanudaciones. Las operaciones en marcha pueden pausarse o completarse.</Field.HelperText>
-                    </Field.Root>}
+                    <Text fontSize="sm" color="app.textMuted">Al activar el despeje, el área funciona como una sola línea física: solo una operación OP u OF puede ocuparla a la vez. Pausar conserva la ocupación y desactivar el despeje conserva esta exclusividad.</Text>
                     <Text fontSize="sm" color="app.textMuted">Último lote: {config.antecedenteConocido ? config.ultimoLoteNumero ?? "Sin lote anterior" : "Antecedente desconocido"} · Revisión del contexto: {config.revisionContexto}</Text>
                     {(config.ocupanteSeguimientoId != null || config.ocupanteOperacionId != null) && <Alert.Root status="info"><Alert.Indicator />Puede cambiar el requisito de despeje mientras el área está ocupada. El cambio no libera la línea ni aprueba formularios. La política de revisión no puede cambiarse mientras exista una operación ocupante.</Alert.Root>}
-                    {!readOnly && <Button alignSelf="flex-start" colorPalette="teal" loading={busy} disabled={!changed || busy || (requiereDespeje && !config.requiereDespeje && !confirmaLinea)} onClick={() => void ejecutar(() => guardarConfigDespeje(areaId, { requiereDespeje, requiereRevision, confirmaLineaExclusiva: confirmaLinea, version: config.version }), "Configuración de despeje guardada.", true)}>Guardar configuración del área</Button>}
+                    {!readOnly && <Button alignSelf="flex-start" colorPalette="teal" loading={busy} disabled={!changed || busy} onClick={() => void ejecutar(() => guardarConfigDespeje(areaId, { requiereDespeje, requiereRevision, version: config.version }), "Configuración de despeje guardada.", true)}>Guardar configuración del área</Button>}
                 </VStack>}
             </Box>
 

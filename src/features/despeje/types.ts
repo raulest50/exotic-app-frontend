@@ -30,7 +30,6 @@ export interface DespejeAreaConfiguracion {
 export interface DespejeAreaConfiguracionWrite {
     requiereDespeje: boolean;
     requiereRevision: boolean;
-    confirmaLineaExclusiva: boolean;
     version: number;
 }
 

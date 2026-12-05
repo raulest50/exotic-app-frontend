@@ -1,6 +1,7 @@
-import { Badge, Box, Button, Flex, Text, Icon, VStack, Checkbox } from "@chakra-ui/react";
+import { Badge, Box, Flex, Text, Icon, IconButton, VStack, Checkbox } from "@chakra-ui/react";
 import { Handle, Position, NodeProps, useReactFlow } from "@xyflow/react";
 import { MdLocationOn } from "react-icons/md";
+import { LuPencil } from "react-icons/lu";
 import { RouteControlBadge, RouteFinalControls } from "@/features/controles/RouteControlIndicators";
 import type { RouteControlNodeIndicators } from "@/features/controles/routeControlSummary";
 import type { RutaProcesoNodeData } from "./types";
@@ -21,6 +22,7 @@ export default function AreaOperativaNode(props: NodeProps) {
         ? Math.max(0, data.duracionEstimadaMinutos)
         : 0;
     const requiereJornadaLaboral = data.requiereJornadaLaboral !== false;
+    const parametersLabel = `${editingDisabled ? "Ver" : "Editar"} parámetros y semiterminados de ${String(data.areaOperativaNombre || data.label || "área operativa")}`;
 
     const handleLeftHandleChange = (checked: boolean) => {
         if (editingDisabled) return;
@@ -98,11 +100,35 @@ export default function AreaOperativaNode(props: NodeProps) {
                     bg={"bg.panel"}
                 >
                     <Flex direction={"column"} align={"center"}>
-                        <Box w={"full"} p={"0.5em"} bgColor={"purple.solid"} borderTopRadius={"md"}>
+                        <Flex w={"full"} p={"0.5em"} bgColor={"purple.solid"} borderTopRadius={"md"} align="center" justify="space-between" gap={2}>
                             <Text fontWeight={"bold"} color={"purple.contrast"} fontSize={"sm"}>
                                 Area Operativa
                             </Text>
-                        </Box>
+                            {typeof data.onOpenParameters === "function" && (
+                                <IconButton
+                                    type="button"
+                                    size="2xs"
+                                    variant="ghost"
+                                    color="purple.contrast"
+                                    flexShrink={0}
+                                    aria-label={parametersLabel}
+                                    aria-haspopup="dialog"
+                                    title={parametersLabel}
+                                    className="nodrag nopan"
+                                    _hover={{ bg: "whiteAlpha.200" }}
+                                    _focusVisible={{ outline: "2px solid", outlineColor: "purple.contrast", outlineOffset: "2px" }}
+                                    onPointerDown={event => event.stopPropagation()}
+                                    onDoubleClick={event => event.stopPropagation()}
+                                    onKeyDown={event => event.stopPropagation()}
+                                    onClick={event => {
+                                        event.stopPropagation();
+                                        if (typeof data.onOpenParameters === "function") data.onOpenParameters();
+                                    }}
+                                >
+                                    <LuPencil aria-hidden="true" />
+                                </IconButton>
+                            )}
+                        </Flex>
 
                         <VStack p={"0.5em"} gap={2} w={"full"}>
                             <RouteControlBadge controls={data.processControls} ambito="PROCESO" />
@@ -130,10 +156,6 @@ export default function AreaOperativaNode(props: NodeProps) {
                                     </Badge>
                                 ) : null}
                             </Flex>
-                            {typeof data.onOpenParameters === "function" && <Button size="xs" variant="outline" className="nodrag nopan" onPointerDown={event => event.stopPropagation()} onClick={event => {
-                                event.stopPropagation();
-                                if (typeof data.onOpenParameters === "function") data.onOpenParameters();
-                            }}>Parámetros del nodo</Button>}
                         </VStack>
 
                         {hasLeftHandle && (
