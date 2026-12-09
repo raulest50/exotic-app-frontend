@@ -33,6 +33,7 @@ export function isModulo(value: string): value is Modulo {
 
 export function moduleLabel(modulo: Modulo): string {
     if (modulo === Modulo.AGENT_ASSISTANT) return "Asistente Exotic";
+    if (modulo === Modulo.GESTION_HUMANA) return "Gestión Humana";
     return modulo.replace(/_/g, " ");
 }
 
