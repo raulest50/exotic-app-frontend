@@ -177,7 +177,7 @@ export function assistantErrorMessage(error: unknown): string {
         if (error.response?.status === 409) return "El servicio o la propuesta cambió. Pulsa Reintentar o solicita una nueva propuesta.";
         if (error.response?.status === 410) return "La propuesta ha caducado. Solicita una nueva antes de ejecutar.";
         if (error.response?.status === 429) return "Se alcanzó un límite temporal. Conserva tu pregunta e inténtalo más tarde.";
-        if (error.response?.status === 400 || error.response?.status === 422) return "El servidor no pudo aceptar esta solicitud. Revisa la pregunta y el alcance de lectura de productos y materiales.";
+        if (error.response?.status === 400 || error.response?.status === 422) return "El servidor no pudo aceptar esta solicitud. Revisa la pregunta y el catálogo de lectura habilitado para tus permisos.";
         return "No se pudo completar la solicitud. Tu pregunta sigue en el campo para que puedas reintentarlo.";
     }
     return error instanceof Error ? error.message : "No se pudo completar la solicitud del asistente.";

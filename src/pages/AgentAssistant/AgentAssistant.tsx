@@ -49,9 +49,9 @@ const cornerLabels: Record<AssistantCorner, string> = {
 };
 
 const suggestions = [
-    "¿Qué productos y materiales puedo consultar?",
-    "Ayúdame a buscar un producto por nombre.",
-    "¿Qué materiales pertenecen a una categoría?",
+    "¿Qué información puedo consultar con mis permisos?",
+    "¿Qué se reportó hoy en producción?",
+    "Ayúdame a consultar el stock y los movimientos de un material.",
 ];
 
 /**
@@ -432,7 +432,7 @@ export function AgentAssistant({ initialState = "collapsed", initialExpanded = f
                                     <Box>
                                         <Text className={styles.eyebrow}>Un poco de ayuda</Text>
                                         <Heading as="h2" id={titleId} className={styles.panelTitle}>Asistente Exotic</Heading>
-                                        <Text className={styles.readOnlyBadge} data-assistant-permission="read">Sólo lectura · productos y materiales</Text>
+                                        <Text className={styles.readOnlyBadge} data-assistant-permission="read">Sólo lectura · productos, producción y stock</Text>
                                     </Box>
                                 </Box>
                                 <Box display="flex" flexShrink="0" gap="1">
@@ -468,7 +468,7 @@ export function AgentAssistant({ initialState = "collapsed", initialExpanded = f
                             <Box ref={conversationRef} className={styles.conversation} aria-busy={busy === "chat"}>
                                 <Box className={styles.welcome}>
                                     <Heading as="h3" className={styles.welcomeTitle}>Consulta a Asistente Exotic</Heading>
-                                    <Text className={styles.welcomeCopy}>Pregunta sobre productos y materiales. El asistente prepara la consulta y solicita tu confirmación antes de respaldar y leer la información.</Text>
+                                    <Text className={styles.welcomeCopy}>Consulta productos, órdenes y reportes de producción, stock, lotes, movimientos y transacciones según tus permisos. El asistente prepara la consulta y solicita tu confirmación antes de respaldar y leer la información.</Text>
                                     {canWrite && <Text className={styles.connectionCopy}>Tu perfil incluye escritura, pero esta fase sólo permite lectura. No se modifican datos desde el asistente.</Text>}
                                     <Box className={styles.connectionCard} borderWidth="1px"
                                         borderColor={assistantAvailable ? "green.emphasized" : "border"}
