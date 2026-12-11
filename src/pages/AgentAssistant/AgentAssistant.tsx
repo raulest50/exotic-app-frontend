@@ -3,6 +3,9 @@ import type { FormEvent, KeyboardEvent, PointerEvent } from "react";
 import { Box, Button, Field, Heading, IconButton, Input, Progress, Text } from "@chakra-ui/react";
 import { LuArrowUp, LuChevronRight, LuCircleCheck, LuEyeOff, LuMaximize2, LuMessageCircle, LuMinimize2, LuMinus, LuSparkles } from "react-icons/lu";
 import { ExoticMascot } from "./ExoticMascot";
+import { AssistantExcelPanel } from "./excel/AssistantExcelPanel";
+import { useAssistantExcel } from "./excel/useAssistantExcel";
+import { createAssistantExcelClient } from "./excel/excelApi";
 import {
     ASSISTANT_MESSAGE_LIMIT,
     ASSISTANT_HISTORY_CHARACTER_LIMIT,
@@ -53,6 +56,7 @@ const suggestions = [
     "¿Qué se reportó hoy en producción?",
     "Ayúdame a consultar el stock y los movimientos de un material.",
 ];
+const excelClient = createAssistantExcelClient();
 
 /**
  * Chat text goes through the backend. Read operations require confirmation;
@@ -69,11 +73,13 @@ export function AgentAssistant({ initialState = "collapsed", initialExpanded = f
     const [statusLoading, setStatusLoading] = useState(false);
     const [statusError, setStatusError] = useState<string | null>(null);
     const [proposal, setProposal] = useState<AssistantProposal | null>(null);
+    const [proposalExcelKey, setProposalExcelKey] = useState<string | null>(null);
     const [operation, setOperation] = useState<AssistantOperation | null>(null);
     const [busy, setBusy] = useState<"chat" | "execute" | "poll" | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [accessRevoked, setAccessRevoked] = useState(false);
+    const [excelResetKey, setExcelResetKey] = useState(0);
     const [corner, setCorner] = useState<AssistantCorner>("bottom-right");
     const [dragOffset, setDragOffset] = useState<{ x: number; y: number } | null>(null);
     const [motionPaused, setMotionPaused] = useState(() => typeof document !== "undefined" && document.hidden);
@@ -103,8 +109,10 @@ export function AgentAssistant({ initialState = "collapsed", initialExpanded = f
     const clearConversation = useCallback(() => {
         setMessages([]);
         setProposal(null);
+        setProposalExcelKey(null);
         setOperation(null);
         setPendingQuestion(null);
+        setExcelResetKey((current) => current + 1);
     }, []);
 
     const handleAccessFailure = useCallback((failure: unknown) => {
@@ -122,6 +130,14 @@ export function AgentAssistant({ initialState = "collapsed", initialExpanded = f
         setError("La sesión caducó o se retiró tu acceso. Se limpiaron la conversación y los resultados. El borrador se conserva mientras este panel siga abierto; no se reenvía automáticamente.");
         return true;
     }, [clearConversation]);
+
+    const excel = useAssistantExcel({
+        client: excelClient,
+        enabled: !preview && !accessRevoked && !!status?.enabled && status.available && view === "open",
+        resetKey: excelResetKey,
+        operationId: operation?.state === "COMPLETE" ? operation.id : undefined,
+        onAccessFailure: handleAccessFailure,
+    });
 
     const refreshStatus = useCallback(async () => {
         if (preview || revoked.current) return;
@@ -325,6 +341,10 @@ export function AgentAssistant({ initialState = "collapsed", initialExpanded = f
         event.preventDefault();
         const question = draft.trim();
         if (!question || !status?.enabled || !status.available) return;
+        if (excel.inputBusy || excel.invalidSelection) {
+            setError("Prepara la selección del Excel o retira la lista antes de enviar la pregunta.");
+            return;
+        }
         if (question.length > ASSISTANT_MESSAGE_LIMIT) {
             setError(`La pregunta admite hasta ${ASSISTANT_MESSAGE_LIMIT} caracteres. El texto sigue en el campo.`);
             return;
@@ -333,10 +353,11 @@ export function AgentAssistant({ initialState = "collapsed", initialExpanded = f
         if (!request) return;
         setPendingQuestion(question);
         try {
-            const reply = await chatWithAssistant(question, messages, request.signal);
+            const reply = await chatWithAssistant(question, messages, request.signal, excel.lookup);
             if (request.signal.aborted) return;
             setMessages((current) => [...current, { role: "user" as const, content: question }, { role: "assistant" as const, content: reply.message }].slice(-20));
             setProposal(reply.proposal ?? null);
+            setProposalExcelKey(JSON.stringify(excel.lookup ?? null));
             setOperation(null);
             setDraft((current) => current.trim() === question ? "" : current);
             inputRef.current?.focus();
@@ -358,6 +379,10 @@ export function AgentAssistant({ initialState = "collapsed", initialExpanded = f
 
     const executeProposal = async () => {
         if (!proposal || operation || !status?.enabled) return;
+        if (proposalExcelKey !== JSON.stringify(excel.lookup ?? null)) {
+            setError("Los criterios del Excel cambiaron. Envía otra vez la pregunta antes de confirmar la consulta.");
+            return;
+        }
         if (Date.parse(proposal.expiresAt) <= Date.now()) {
             setError("La consulta ha caducado. Envía de nuevo la pregunta para obtener otra; no se realizó la lectura.");
             return;
@@ -389,14 +414,17 @@ export function AgentAssistant({ initialState = "collapsed", initialExpanded = f
     };
 
     const assistantAvailable = !preview && !accessRevoked && !statusLoading && !!status?.enabled && status.available;
-    const canSend = !preview && !accessRevoked && !!status?.enabled && status.available && !busy && !statusLoading;
+    const canSend = !preview && !accessRevoked && !!status?.enabled && status.available && !busy && !statusLoading && !excel.inputBusy && !excel.invalidSelection;
     const unavailableReason = preview ? "Vista previa sin conexión."
         : accessRevoked ? "No tienes acceso vigente al asistente."
         : statusLoading ? "Verificando disponibilidad del asistente…"
         : busy ? "Espera a que termine la operación en curso."
+        : excel.inputBusy ? "Espera a que termine la preparación del Excel."
+        : excel.invalidSelection ? "Prepara la selección del Excel o retira la lista antes de enviar la pregunta."
         : !status ? "No se pudo comprobar la disponibilidad. Pulsa Reintentar."
         : !status.enabled || !status.available ? status.message : "";
     const proposalExpired = !!proposal && Date.parse(proposal.expiresAt) <= Date.now();
+    const proposalMatchesExcel = proposalExcelKey === JSON.stringify(excel.lookup ?? null);
     const remainingPercent = preview ? previewRemainingPercent ?? null : status?.usage?.remainingPercent ?? null;
 
     return (
@@ -432,7 +460,7 @@ export function AgentAssistant({ initialState = "collapsed", initialExpanded = f
                                     <Box>
                                         <Text className={styles.eyebrow}>Un poco de ayuda</Text>
                                         <Heading as="h2" id={titleId} className={styles.panelTitle}>Asistente Exotic</Heading>
-                                        <Text className={styles.readOnlyBadge} data-assistant-permission="read">Sólo lectura · productos, producción y stock</Text>
+                                        <Text className={styles.readOnlyBadge} data-assistant-permission="read">Sólo lectura · datos de Exotic</Text>
                                     </Box>
                                 </Box>
                                 <Box display="flex" flexShrink="0" gap="1">
@@ -468,7 +496,7 @@ export function AgentAssistant({ initialState = "collapsed", initialExpanded = f
                             <Box ref={conversationRef} className={styles.conversation} aria-busy={busy === "chat"}>
                                 <Box className={styles.welcome}>
                                     <Heading as="h3" className={styles.welcomeTitle}>Consulta a Asistente Exotic</Heading>
-                                    <Text className={styles.welcomeCopy}>Consulta productos, órdenes y reportes de producción, stock, lotes, movimientos y transacciones según tus permisos. El asistente prepara la consulta y solicita tu confirmación antes de respaldar y leer la información.</Text>
+                                    <Text className={styles.welcomeCopy}>Consulta productos, proveedores, órdenes y reportes de producción, stock, lotes, movimientos y transacciones según tus permisos. El asistente prepara la consulta y solicita tu confirmación antes de respaldar y leer la información.</Text>
                                     {canWrite && <Text className={styles.connectionCopy}>Tu perfil incluye escritura, pero esta fase sólo permite lectura. No se modifican datos desde el asistente.</Text>}
                                     <Box className={styles.connectionCard} borderWidth="1px"
                                         borderColor={assistantAvailable ? "green.emphasized" : "border"}
@@ -520,7 +548,8 @@ export function AgentAssistant({ initialState = "collapsed", initialExpanded = f
                                         <Heading as="h3" fontSize="sm">Consulta preparada</Heading>
                                         <Text className={styles.connectionCopy}>Al confirmar se crea un respaldo previo y se consulta la información autorizada. No se modifican datos.</Text>
                                         <Text className={styles.connectionCopy}>Caduca: {new Date(proposal.expiresAt).toLocaleString("es-CO")}{proposalExpired ? " · Propuesta caducada" : ""}</Text>
-                                        <Button size="sm" mt="3" onClick={() => void executeProposal()} disabled={!!busy || !!operation || proposalExpired || !status?.enabled || accessRevoked}>
+                                        {!proposalMatchesExcel && <Text className={styles.connectionCopy}>Los criterios del Excel cambiaron. Envía de nuevo tu pregunta para preparar otra consulta.</Text>}
+                                        <Button size="sm" mt="3" onClick={() => void executeProposal()} disabled={!!busy || excel.inputBusy || !!operation || proposalExpired || !proposalMatchesExcel || !status?.enabled || accessRevoked}>
                                             {busy === "execute" ? "Preparando lectura…" : "Consultar información"}
                                         </Button>
                                     </Box>
@@ -548,6 +577,7 @@ export function AgentAssistant({ initialState = "collapsed", initialExpanded = f
                                         )}
                                     </Box>
                                 )}
+                                <AssistantExcelPanel model={excel} disabled={!!busy || accessRevoked || !status?.enabled || !status.available || statusLoading} preview={preview} />
                                 {notice && <Text className={styles.actionNotice} role="status">{notice}</Text>}
                                 {error && <Text className={styles.errorNotice} role="alert">{error}</Text>}
                             </Box>

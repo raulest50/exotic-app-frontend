@@ -93,13 +93,13 @@ export const ACCESS_DOCUMENTATION_CATALOG: Record<Modulo, AccessModuleDocumentat
         condiciones: [
             "Sin asignación el asistente permanece oculto. Los permisos vigentes se verifican con el servidor.",
             "Master y Super Master conservan la excepción administrativa global, equivalente al nivel 2.",
-            "El catálogo permite lecturas de productos, producción y stock según los permisos independientes de cada módulo. No hay escrituras habilitadas.",
+            "El catálogo permite lecturas de productos, proveedores, producción y stock según los permisos independientes de cada módulo. Proveedores exige nivel 1 del módulo. No hay escrituras habilitadas.",
             "Cada consulta requiere confirmación y, actualmente, el permiso independiente de respaldo y exportación de datos.",
         ],
         tabs: [tab("MAIN", "Permisos del asistente", "El nivel 2 incluye las capacidades del nivel 1.", [
             level(1, "Sólo lectura", [
                 "Mostrar y abrir el asistente con perfil de sólo lectura.",
-                "Proponer consultas de los datos autorizados en Productos, Producción, Stock y reportes de almacén.",
+                "Proponer consultas de los datos autorizados en Productos, Proveedores, Producción, Stock y reportes de almacén.",
             ], ["Autorizar operaciones de escritura o modificar datos mediante el asistente."]),
             level(2, "Lectura y escritura", [
                 "Incluye el acceso de lectura del nivel 1.",

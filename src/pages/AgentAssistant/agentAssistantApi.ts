@@ -1,5 +1,6 @@
 import axios from "axios";
 import EndPointsURL from "../../api/EndPointsURL";
+import type { ExcelLookup } from "./excel/types";
 
 export type AssistantStatus = {
     enabled: boolean;
@@ -100,13 +101,14 @@ export async function getAssistantStatus(signal: AbortSignal): Promise<Assistant
     return readStatus(data);
 }
 
-export async function chatWithAssistant(message: string, history: AssistantHistoryMessage[], signal: AbortSignal): Promise<AssistantReply> {
+export async function chatWithAssistant(message: string, history: AssistantHistoryMessage[], signal: AbortSignal, excel?: ExcelLookup): Promise<AssistantReply> {
     if (!message.trim() || message.length > ASSISTANT_MESSAGE_LIMIT) {
         throw new Error(`La pregunta debe contener entre 1 y ${ASSISTANT_MESSAGE_LIMIT} caracteres.`);
     }
     const { data } = await axios.post<unknown>(`${baseUrl()}/chat`, {
         message,
         history: assistantHistory(history),
+        ...(excel ? { excel } : {}),
     }, { signal, timeout: 200_000 });
     if (!record(data) || !text(data.message, HISTORY_ENTRY_CHARACTER_LIMIT)
         || (data.proposal !== undefined && data.proposal !== null && !readProposal(data.proposal))) throw invalidResponse();
