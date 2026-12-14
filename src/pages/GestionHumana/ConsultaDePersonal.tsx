@@ -416,7 +416,10 @@ export function ConsultaDePersonal() {
                                     <GridItem>
                                         <Field.Root>
                                             <Field.Label>Cargo</Field.Label>
-                                            <Input value={detalleForm.cargo} onChange={(e) => updateForm('cargo', e.target.value)} />
+                                            <Input value={detalleForm.cargo} readOnly={Boolean(detalle?.cargoOrganigramaId)} onChange={(e) => updateForm('cargo', e.target.value)} />
+                                            <Field.HelperText>{detalle?.cargoOrganigramaId
+                                                ? 'Este cargo se administra desde la pestaña Asignación de cargos.'
+                                                : 'Texto anterior de referencia. Para vincular al organigrama, utiliza Asignación de cargos.'}</Field.HelperText>
                                         </Field.Root>
                                     </GridItem>
                                     <GridItem>

@@ -10,6 +10,7 @@ import { useAccessSnapshot } from "../../auth/usePermissions";
 import type { AccessRule } from "../../auth/accessModel.ts";
 import PermisosPersonal from "./Permisos/PermisosPersonal";
 import ControlVisitantes from "./Visitantes/ControlVisitantes";
+import AsignacionCargos from "./AsignacionCargos/AsignacionCargos";
 
 export default function GestionHumanaPage() {
     const access = useAccessSnapshot();
@@ -18,6 +19,7 @@ export default function GestionHumanaPage() {
     const tabs: Array<{ key: string; label: string; render: () => JSX.Element; accesoValido: AccessRule }> = [
         { key: "incorporacion", label: "Incorporacion", render: () => <IncorporarPersonal />, accesoValido: tabAccessRule(Modulo.GESTION_HUMANA, "INCORPORACION", 1) },
         { key: "consulta", label: "Consulta", render: () => <ConsultaDePersonal />, accesoValido: tabAccessRule(Modulo.GESTION_HUMANA, "CONSULTA", 1) },
+        { key: "asignacion-cargos", label: "Asignación de cargos", render: () => <AsignacionCargos canEdit={exactTabAccessRuleWithMasterBypass(Modulo.GESTION_HUMANA, "ASIGNACION_CARGOS", 2)(access)} />, accesoValido: exactTabAccessRuleWithMasterBypass(Modulo.GESTION_HUMANA, "ASIGNACION_CARGOS", 1) },
         { key: "horas-extra", label: "Horas Extra", render: () => <HorasExtraPersonal />, accesoValido: tabAccessRule(Modulo.GESTION_HUMANA, "CONSULTA", 1) },
         { key: "permisos", label: "Permisos", render: () => <PermisosPersonal key="solicitudes" modo="solicitudes" />, accesoValido: exactTabAccessRuleWithMasterBypass(Modulo.GESTION_HUMANA, "PERMISOS", 1) },
         { key: "aprobaciones", label: "Aprobaciones", render: () => <PermisosPersonal key="aprobaciones" modo="aprobaciones" />, accesoValido: exactTabAccessRuleWithMasterBypass(Modulo.GESTION_HUMANA, "APROBACIONES", 1) },

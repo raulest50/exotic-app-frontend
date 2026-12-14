@@ -11,7 +11,7 @@ import {
   Dialog,
   Portal,
 } from "@chakra-ui/react";
-import type { Cargo, OrganigramaUser } from "../types";
+import type { Cargo, OrganigramaUser, PoliticaOcupacionCargo } from "../types";
 
 interface EditCargoDialogProps {
   isOpen: boolean;
@@ -51,7 +51,8 @@ export default function EditCargoDialog({
       draft.descripcionCargo.trim() &&
       Number.isInteger(draft.nivel) &&
       draft.nivel >= 1 &&
-      draft.nivel <= 10,
+      draft.nivel <= 10 &&
+      !(draft.politicaOcupacion === "UNA" && (cargo.ocupantes ?? 0) > 1),
   );
 
   return (
@@ -124,15 +125,31 @@ export default function EditCargoDialog({
                 </NumberInput.Root>
               </Field.Root>
 
+              <Field.Root mb={4} invalid={draft.politicaOcupacion === "UNA" && (cargo.ocupantes ?? 0) > 1}>
+                <Field.Label>Ocupación permitida</Field.Label>
+                <NativeSelect.Root>
+                  <NativeSelect.Field
+                    value={draft.politicaOcupacion ?? "VARIAS"}
+                    onChange={(event) => setDraft({ ...draft, politicaOcupacion: event.target.value as PoliticaOcupacionCargo })}
+                  >
+                    <option value="UNA">Una persona</option>
+                    <option value="VARIAS">Varias personas</option>
+                  </NativeSelect.Field>
+                  <NativeSelect.Indicator />
+                </NativeSelect.Root>
+                <Field.HelperText>Integrantes asignados: {cargo.ocupantes ?? 0}. La asignación se administra en Gestión Humana.</Field.HelperText>
+                <Field.ErrorText>Reasigna o retira los integrantes excedentes antes de limitar el cargo a una persona.</Field.ErrorText>
+              </Field.Root>
+
               <Field.Root mb={4}>
-                <Field.Label>Usuario</Field.Label>
+                <Field.Label>Responsable del cargo</Field.Label>
                 <NativeSelect.Root>
                   <NativeSelect.Field
                     value={draft.usuario || ""}
                     onChange={(event) =>
                       setDraft({ ...draft, usuario: event.target.value || undefined })
                     }
-                    placeholder="Sin usuario asignado">
+                    placeholder="Sin responsable configurado">
                     {availableUsers.map((user) => (
                       <option key={user.id} value={user.username}>
                         {user.nombreCompleto || user.username}
@@ -141,6 +158,7 @@ export default function EditCargoDialog({
                   </NativeSelect.Field>
                   <NativeSelect.Indicator />
                 </NativeSelect.Root>
+                <Field.HelperText>Cuenta responsable para las aprobaciones de los cargos subordinados. Es independiente de los integrantes que ocupan este cargo.</Field.HelperText>
               </Field.Root>
 
               <Text fontSize="sm" color="app.textMuted">
@@ -149,7 +167,7 @@ export default function EditCargoDialog({
             </Dialog.Body>
 
             <Dialog.Footer justifyContent="space-between">
-              <Button colorPalette="red" variant="outline" onClick={onDelete}>
+              <Button colorPalette="red" variant="outline" onClick={onDelete} disabled={(cargo.ocupantes ?? 0) > 0}>
                 Eliminar cargo
               </Button>
               <div>

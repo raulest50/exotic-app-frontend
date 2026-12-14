@@ -77,6 +77,18 @@ export type RegistroVisitanteRequest = {
 
 export type ReciboVisitante = { fechaRegistro: string };
 
+export type AvisoFirmaSalidaVisitante = {
+    version: string;
+    autorizacionFirma: string;
+};
+
+export type RegistrarSalidaVisitanteRequest = {
+    fechaSalida: string;
+    autorizaFirmaSalida: boolean;
+    firmaSalidaBase64: string | null;
+    firmaSalidaVersion: string | null;
+};
+
 export const ESTADOS_VISITA = {
     PENDIENTE_SALIDA: "Pendiente salida",
     SALIO: "Salió",
@@ -91,6 +103,7 @@ export type RegistroVisitante = Omit<RegistroVisitanteRequest, "genero" | "motiv
     tipoIngreso: TipoIngreso | null;
     areaPersonaVisita: string | null;
     firmaRegistrada: boolean;
+    firmaSalidaRegistrada: boolean;
     estado: EstadoVisita;
     fechaSalida: string | null;
     salidaRegistradaEn: string | null;

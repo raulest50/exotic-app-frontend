@@ -4,10 +4,8 @@ import { LuCheck, LuChevronDown } from "react-icons/lu";
 import { deploymentPath } from "../../../utils/deploymentPaths";
 import { obtenerAvisoVisitantes, registrarVisitante } from "./visitantesApi";
 import { GENEROS_REGISTRO_VISITANTE, MOTIVOS_VISITA, TIPOS_INGRESO, type AvisoVisitantes, type GeneroRegistroVisitante, type MotivoVisita, type ReciboVisitante, type TipoIngreso } from "./types";
-import FirmaCanvas from "../Firma/FirmaCanvas";
-import type { FirmaVisualSeleccionada } from "../Firma/firma.types";
 
-type ErroresFormulario = Partial<Record<"cedula" | "nombreCompleto" | "edad" | "motivo" | "motivoOtro" | "tipoIngreso" | "cargoEmpresa" | "areaPersonaVisita" | "aceptaDatosPersonales" | "firma", string>>;
+type ErroresFormulario = Partial<Record<"cedula" | "nombreCompleto" | "edad" | "motivo" | "motivoOtro" | "tipoIngreso" | "cargoEmpresa" | "areaPersonaVisita" | "aceptaDatosPersonales", string>>;
 
 const CEDULA_PATTERN = /^[0-9]{3,10}$/;
 const NOMBRE_PATTERN = /^[\p{L}\p{M} '\u2019\u2010\u2011-]+$/u;
@@ -24,8 +22,6 @@ export default function VisitantesRegistroPage() {
     const [cargandoAviso, setCargandoAviso] = useState(true);
     const [revisionAviso, setRevisionAviso] = useState(0);
     const [aceptaDatos, setAceptaDatos] = useState(false);
-    const [autorizaFirma, setAutorizaFirma] = useState(false);
-    const [firma, setFirma] = useState<FirmaVisualSeleccionada | null>(null);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -34,9 +30,7 @@ export default function VisitantesRegistroPage() {
             if (controller.signal.aborted) return;
             setAviso(data);
             setAceptaDatos(false);
-            setAutorizaFirma(false);
-            setFirma(null);
-            setErroresFormulario((actual) => ({ ...actual, aceptaDatosPersonales: undefined, firma: undefined }));
+            setErroresFormulario((actual) => ({ ...actual, aceptaDatosPersonales: undefined }));
             setError("");
         }).catch(() => {
             if (!controller.signal.aborted) setAviso(null);
@@ -83,13 +77,11 @@ export default function VisitantesRegistroPage() {
             errores.motivoOtro = "Describa el motivo de su visita, hasta 300 caracteres.";
         }
         if (!aceptaDatos) errores.aceptaDatosPersonales = "Lea el aviso y autorice el tratamiento de datos para registrar su ingreso.";
-        if (autorizaFirma && (!firma || firma.file.size > 128 * 1024)) errores.firma = "Dibuje su firma (máximo 128 KiB) o desactive la opción para continuar sin firmar.";
         setErroresFormulario(errores);
         setError("");
         if (Object.keys(errores).length > 0) {
             const primerCampo = Object.keys(errores)[0];
-            if (primerCampo === "firma") formulario.querySelector<HTMLElement>("#visitante-firma")?.focus();
-            else (formulario.elements.namedItem(primerCampo) as HTMLInputElement | null)?.focus();
+            (formulario.elements.namedItem(primerCampo) as HTMLInputElement | null)?.focus();
             return;
         }
         envioEnCurso.current = true;
@@ -109,8 +101,8 @@ export default function VisitantesRegistroPage() {
                 areaPersonaVisita,
                 aceptaDatosPersonales: aceptaDatos,
                 consentimientoVersion: aviso.version,
-                autorizaFirma,
-                firmaBase64: autorizaFirma && firma ? firma.dataUrl.split(",")[1] : null,
+                autorizaFirma: false,
+                firmaBase64: null,
             }));
         } catch (cause) {
             setError(cause instanceof Error && cause.name !== "TimeoutError" && cause.name !== "TypeError"
@@ -141,7 +133,7 @@ export default function VisitantesRegistroPage() {
                                 <Heading as="h2" size="xl">Visita registrada</Heading>
                                 <Text>Sus datos se guardaron correctamente. Puede continuar con recepción.</Text>
                                 <Text color="fg.muted" fontSize="sm">Fecha y hora: {new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Bogota" }).format(new Date(recibo.fechaRegistro))}</Text>
-                                <Button variant="outline" onClick={() => { setRecibo(null); setError(""); setMotivoSeleccionado(""); setDetalleOtro(""); setFirma(null); setAutorizaFirma(false); setAceptaDatos(false); setErroresFormulario({}); setRevisionAviso((value) => value + 1); }}>Registrar otro visitante</Button>
+                                <Button variant="outline" onClick={() => { setRecibo(null); setError(""); setMotivoSeleccionado(""); setDetalleOtro(""); setAceptaDatos(false); setErroresFormulario({}); setRevisionAviso((value) => value + 1); }}>Registrar otro visitante</Button>
                             </Stack>
                         ) : (
                             <form noValidate onSubmit={(event) => { void enviar(event); }}>
@@ -249,18 +241,6 @@ export default function VisitantesRegistroPage() {
                                             </Checkbox.Root>
                                             <Field.ErrorText>{erroresFormulario.aceptaDatosPersonales}</Field.ErrorText>
                                         </Field.Root>
-                                        <Stack as="section" aria-labelledby="visitante-firma-titulo" borderWidth="1px" rounded="md" p={3} gap={3}>
-                                            <Heading as="h2" id="visitante-firma-titulo" size="sm">Firma del visitante (opcional)</Heading>
-                                            <Text fontSize="sm" color="fg.muted">Puede continuar sin firmar. Marque la autorización para habilitar el recuadro de firma.</Text>
-                                            <Checkbox.Root checked={autorizaFirma} onCheckedChange={({ checked }) => { setAutorizaFirma(checked === true); setFirma(null); setErroresFormulario((value) => ({ ...value, firma: undefined })); }}>
-                                                <Checkbox.HiddenInput /><Checkbox.Control /><Checkbox.Label>{aviso.autorizacionFirma}</Checkbox.Label>
-                                            </Checkbox.Root>
-                                            {autorizaFirma && <Box id="visitante-firma" tabIndex={-1}>
-                                                <FirmaCanvas disabled={guardando} onChange={(value) => { setFirma(value); setErroresFormulario((anterior) => ({ ...anterior, firma: undefined })); }} onError={setError} />
-                                                <Text fontSize="sm" color="fg.muted">Para continuar sin firma, desmarque la autorización; se borrará el dibujo.</Text>
-                                                {erroresFormulario.firma && <Text role="alert" color="fg.error" fontSize="sm">{erroresFormulario.firma}</Text>}
-                                            </Box>}
-                                        </Stack>
                                     </Stack>}
                                     <Text fontSize="sm" color="fg.muted">La fecha y hora de su llegada se registran automáticamente al enviar.</Text>
                                     {error && <Text role="alert" color="fg.error">{error}</Text>}

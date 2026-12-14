@@ -44,6 +44,8 @@ function toCargo(data: Cargo & Record<string, unknown>): Cargo {
     departamento: data.departamento,
     usuario: data.usuario,
     nivel: data.nivel,
+    politicaOcupacion: data.politicaOcupacion,
+    ocupantes: data.ocupantes,
     urlDocManualFunciones: data.urlDocManualFunciones,
   };
 }

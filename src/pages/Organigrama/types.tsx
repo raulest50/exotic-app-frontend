@@ -5,6 +5,8 @@ export enum AccessLevel {
   EDIT = 2,
 }
 
+export type PoliticaOcupacionCargo = "UNA" | "VARIAS";
+
 /** Datos editables del cargo. La posición vive únicamente en Node.position. */
 export interface Cargo {
   idCargo: string;
@@ -13,6 +15,8 @@ export interface Cargo {
   departamento: string;
   usuario?: string;
   nivel: number;
+  politicaOcupacion?: PoliticaOcupacionCargo;
+  ocupantes?: number;
   urlDocManualFunciones?: string;
 }
 

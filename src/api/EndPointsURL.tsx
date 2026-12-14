@@ -208,6 +208,7 @@ export default class EndPointsURL{
     public personal_hora_extra_rechazar: string;
     public personal_hora_extra_anular: string;
     public personal_permisos: string;
+    public personal_asignacion_cargos: string;
 
     // carga masiva (operaciones criticas BD)
     public carga_masiva_template_inventario: string;
@@ -854,6 +855,7 @@ export default class EndPointsURL{
         this.personal_hora_extra_rechazar = `${domain}/${personal_res}/horas-extra/{id}/rechazar`;
         this.personal_hora_extra_anular = `${domain}/${personal_res}/horas-extra/{id}/anular`;
         this.personal_permisos = `${domain}/${personal_res}/permisos`;
+        this.personal_asignacion_cargos = `${domain}/${personal_res}/asignacion-cargos`;
 
         // carga masiva (operaciones criticas BD)
         this.carga_masiva_template_inventario = `${domain}/api/carga-masiva/template-inventario`;

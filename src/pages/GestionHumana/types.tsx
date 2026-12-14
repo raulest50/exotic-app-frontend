@@ -35,6 +35,7 @@ export interface IntegrantePersonalResumen {
     nombres: string;
     apellidos: string;
     cargo?: string;
+    cargoOrganigramaId?: string | null;
     departamento?: DepartamentoIntegrante;
     centroDeCosto?: string;
     centroDeProduccion?: string;

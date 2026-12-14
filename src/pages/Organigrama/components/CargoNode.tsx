@@ -53,9 +53,12 @@ export default function CargoNode(props: NodeProps<OrganigramaNode>) {
 
           {cargo.usuario && (
             <Text fontSize="xs" color={assignedUserColor}>
-              Usuario: {cargo.usuario}
+              Responsable: {cargo.usuario}
             </Text>
           )}
+          <Text fontSize="xs" color="app.textMuted" pr={10}>
+            {cargo.ocupantes ?? 0} integrantes · {cargo.politicaOcupacion === "UNA" ? "Una persona" : "Varias personas"}
+          </Text>
 
           <Box position="absolute" bottom="2px" right="2px" className="nodrag">
             <Menu.Root>

@@ -12,6 +12,8 @@ export interface CargoOrganigramaApi {
   posicionX: number;
   posicionY: number;
   nivel: number;
+  politicaOcupacion: "UNA" | "VARIAS";
+  ocupantes?: number;
   urlDocManualFunciones?: string | null;
 }
 
@@ -30,7 +32,7 @@ export interface OrganigramaSnapshot {
 
 export interface GuardarOrganigramaPayload {
   baseRevision: number;
-  cargos: Array<Omit<CargoOrganigramaApi, "urlDocManualFunciones">>;
+  cargos: Array<Omit<CargoOrganigramaApi, "urlDocManualFunciones" | "ocupantes">>;
   relaciones: RelacionOrganigramaApi[];
 }
 

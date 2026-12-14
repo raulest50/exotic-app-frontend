@@ -394,12 +394,13 @@ export function IncorporarPersonal() {
 
                         <GridItem>
                             <Field.Root>
-                                <Field.Label>Cargo</Field.Label>
+                                <Field.Label>Cargo de referencia (opcional)</Field.Label>
                                 <Input
                                     value={cargo}
                                     onChange={(e) => setCargo(e.target.value)}
-                                    placeholder="Cargo (opcional)"
+                                    placeholder="Texto de referencia previo a la asignación"
                                 />
+                                <Field.HelperText>La vinculación con un cargo del organigrama se realiza después del ingreso, en Asignación de cargos.</Field.HelperText>
                             </Field.Root>
                         </GridItem>
 

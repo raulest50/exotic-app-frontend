@@ -60,6 +60,8 @@ function snapshotToNodes(
       departamento: cargo.departamento,
       usuario: cargo.usuario || undefined,
       nivel: cargo.nivel,
+      politicaOcupacion: cargo.politicaOcupacion ?? "VARIAS",
+      ocupantes: cargo.ocupantes ?? 0,
       urlDocManualFunciones: cargo.urlDocManualFunciones || undefined,
       accessLevel,
       isMaster,
@@ -90,6 +92,7 @@ function graphSignature(nodes: OrganigramaNode[], edges: Edge[]): string {
       departamento: node.data.departamento,
       usuario: node.data.usuario || null,
       nivel: node.data.nivel,
+      politicaOcupacion: node.data.politicaOcupacion ?? "VARIAS",
       posicionX: node.position.x,
       posicionY: node.position.y,
     }))
@@ -120,6 +123,7 @@ function toSavePayload(
       posicionX: node.position.x,
       posicionY: node.position.y,
       nivel: node.data.nivel,
+      politicaOcupacion: node.data.politicaOcupacion ?? "VARIAS",
     })),
     relaciones: edges.map((edge) => ({
       jefeId: edge.source,
@@ -147,6 +151,9 @@ function validateDraft(nodes: OrganigramaNode[]): string | null {
     }
     if (!Number.isFinite(node.position.x) || !Number.isFinite(node.position.y)) {
       return "Todos los cargos deben tener coordenadas válidas.";
+    }
+    if (node.data.politicaOcupacion === "UNA" && (node.data.ocupantes ?? 0) > 1) {
+      return `El cargo ${node.data.tituloCargo} tiene varios integrantes. Reasígnalos o retíralos antes de limitarlo a una persona.`;
     }
     const username = node.data.usuario?.trim();
     if (username && assignedUsers.has(username)) {
@@ -337,6 +344,8 @@ export function useOrganigramaEditor({
         descripcionCargo: "",
         departamento: "",
         nivel: 1,
+        politicaOcupacion: "VARIAS",
+        ocupantes: 0,
         accessLevel,
         isMaster,
         onEdit: openEdit,
@@ -373,6 +382,10 @@ export function useOrganigramaEditor({
   const deleteCargo = useCallback(
     (cargoId: string) => {
       if (!canEdit) return;
+      if ((nodes.find((node) => node.id === cargoId)?.data.ocupantes ?? 0) > 0) {
+        setError("Reasigna o retira primero a los integrantes de este cargo desde Gestión Humana.");
+        return;
+      }
       setNodes((current) => current.filter((node) => node.id !== cargoId));
       setEdges((current) =>
         current.filter((edge) => edge.source !== cargoId && edge.target !== cargoId),
@@ -380,7 +393,7 @@ export function useOrganigramaEditor({
       setEditingCargoId(null);
       setDetailsCargoId(null);
     },
-    [canEdit, setEdges, setNodes],
+    [canEdit, nodes, setEdges, setNodes],
   );
 
   const save = useCallback(async () => {
@@ -470,6 +483,7 @@ export function useOrganigramaEditor({
         posicionX: 0,
         posicionY: 0,
         usuario: cargo.usuario || null,
+        politicaOcupacion: cargo.politicaOcupacion ?? "VARIAS",
         urlDocManualFunciones: cargo.urlDocManualFunciones || null,
       });
       return true;

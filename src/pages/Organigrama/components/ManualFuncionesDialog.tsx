@@ -98,7 +98,8 @@ export default function ManualFuncionesDialog({
                 {cargo.departamento || "Sin departamento"}
               </Text>
               <Text whiteSpace="pre-wrap">{cargo.descripcionCargo || "Sin descripción"}</Text>
-              {cargo.usuario && <Text mt={3}>Usuario asignado: {cargo.usuario}</Text>}
+              {cargo.usuario && <Text mt={3}>Responsable del cargo: {cargo.usuario}</Text>}
+              <Text mt={2}>Integrantes asignados: {cargo.ocupantes ?? 0} · Ocupación permitida: {cargo.politicaOcupacion === "UNA" ? "Una persona" : "Varias personas"}</Text>
 
               <Separator my={6} />
               <VStack align="stretch" gap={4}>

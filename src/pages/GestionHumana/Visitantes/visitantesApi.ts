@@ -1,6 +1,6 @@
 import axios from "axios";
 import EndPointsURL from "../../../api/EndPointsURL";
-import type { AvisoVisitantes, FiltrosVisitantes, PaginaVisitantes, ReciboVisitante, RegistroVisitante, RegistroVisitanteRequest, VisitantesConfiguracion, VisitantesConfiguracionRequest } from "./types";
+import type { AvisoFirmaSalidaVisitante, AvisoVisitantes, FiltrosVisitantes, PaginaVisitantes, ReciboVisitante, RegistrarSalidaVisitanteRequest, RegistroVisitante, RegistroVisitanteRequest, VisitantesConfiguracion, VisitantesConfiguracionRequest } from "./types";
 
 export async function obtenerConfiguracionVisitantes(signal: AbortSignal): Promise<VisitantesConfiguracion> {
     return (await axios.get<VisitantesConfiguracion>(`${EndPointsURL.getDomain()}/api/visitantes/configuracion`, {
@@ -22,8 +22,15 @@ export async function obtenerAvisoVisitantes(signal: AbortSignal): Promise<Aviso
     return response.json() as Promise<AvisoVisitantes>;
 }
 
-export async function obtenerFirmaVisitante(id: number, signal: AbortSignal): Promise<Blob> {
-    return (await axios.get<Blob>(`${EndPointsURL.getDomain()}/gestion-humana/visitantes/${id}/firma`, {
+export async function obtenerAvisoFirmaSalidaVisitante(signal: AbortSignal): Promise<AvisoFirmaSalidaVisitante> {
+    return (await axios.get<AvisoFirmaSalidaVisitante>(`${EndPointsURL.getDomain()}/gestion-humana/visitantes/aviso-salida`, {
+        signal, timeout: 15_000,
+    })).data;
+}
+
+export async function obtenerFirmaVisitante(id: number, signal: AbortSignal, tipo: "ingreso" | "salida" = "ingreso"): Promise<Blob> {
+    const recurso = tipo === "salida" ? "firma-salida" : "firma";
+    return (await axios.get<Blob>(`${EndPointsURL.getDomain()}/gestion-humana/visitantes/${id}/${recurso}`, {
         responseType: "blob", signal,
     })).data;
 }
@@ -60,8 +67,6 @@ export async function consultarVisitantes(page: number, signal: AbortSignal, fil
     })).data;
 }
 
-export async function registrarSalidaVisitante(id: number, fechaSalida: string): Promise<RegistroVisitante> {
-    return (await axios.patch<RegistroVisitante>(`${EndPointsURL.getDomain()}/gestion-humana/visitantes/${id}/salida`, {
-        fechaSalida,
-    }, { timeout: 30_000 })).data;
+export async function registrarSalidaVisitante(id: number, body: RegistrarSalidaVisitanteRequest): Promise<RegistroVisitante> {
+    return (await axios.patch<RegistroVisitante>(`${EndPointsURL.getDomain()}/gestion-humana/visitantes/${id}/salida`, body, { timeout: 30_000 })).data;
 }

@@ -50,7 +50,7 @@ export default function ControlVisitantes() {
     const [pagina, setPagina] = useState<PaginaVisitantes | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
-    const [firmaId, setFirmaId] = useState<number | null>(null);
+    const [firmaConsulta, setFirmaConsulta] = useState<{ id: number; tipo: "ingreso" | "salida" } | null>(null);
     const [visitaSalida, setVisitaSalida] = useState<RegistroVisitante | null>(null);
     const [mensajeSalida, setMensajeSalida] = useState("");
 
@@ -206,7 +206,7 @@ export default function ControlVisitantes() {
                 {!loading && !error && !!pagina?.content.length && <Box overflowX="auto"><Table.Root size="sm">
                     <Table.Header><Table.Row>
                         <Table.ColumnHeader>Fecha y hora de llegada</Table.ColumnHeader><Table.ColumnHeader>Estado y salida</Table.ColumnHeader><Table.ColumnHeader>Cédula / documento</Table.ColumnHeader><Table.ColumnHeader>Nombre completo</Table.ColumnHeader><Table.ColumnHeader>Edad</Table.ColumnHeader><Table.ColumnHeader>Género</Table.ColumnHeader><Table.ColumnHeader>Motivo de la visita</Table.ColumnHeader>
-                        <Table.ColumnHeader>Tipo de ingreso</Table.ColumnHeader><Table.ColumnHeader>Cargo / empresa</Table.ColumnHeader><Table.ColumnHeader>Área o persona a visitar</Table.ColumnHeader><Table.ColumnHeader>Firma</Table.ColumnHeader>
+                        <Table.ColumnHeader>Tipo de ingreso</Table.ColumnHeader><Table.ColumnHeader>Cargo / empresa</Table.ColumnHeader><Table.ColumnHeader>Área o persona a visitar</Table.ColumnHeader><Table.ColumnHeader>Firmas</Table.ColumnHeader>
                     </Table.Row></Table.Header>
                     <Table.Body>{pagina.content.map((item) => <Table.Row key={item.id}>
                         <Table.Cell whiteSpace="nowrap">{fechaVisita.format(new Date(item.fechaRegistro))}</Table.Cell>
@@ -227,7 +227,14 @@ export default function ControlVisitantes() {
                         <Table.Cell>{item.tipoIngreso ? TIPOS_INGRESO[item.tipoIngreso] : "Sin informar"}</Table.Cell>
                         <Table.Cell minW="160px" overflowWrap="anywhere">{item.cargoEmpresa || "Sin informar"}</Table.Cell>
                         <Table.Cell minW="180px" overflowWrap="anywhere">{item.areaPersonaVisita || "Sin informar"}</Table.Cell>
-                        <Table.Cell>{item.firmaRegistrada ? <Button size="xs" variant="outline" aria-label={`Ver firma de ${item.nombreCompleto}`} onClick={() => setFirmaId(item.id)}>Ver firma</Button> : "Sin firma"}</Table.Cell>
+                        <Table.Cell><Stack gap={2} align="start">
+                            {item.firmaRegistrada && <Button size="xs" variant="outline" aria-label={`Ver firma histórica de ingreso de ${item.nombreCompleto}`}
+                                onClick={() => setFirmaConsulta({ id: item.id, tipo: "ingreso" })}>Firma ingreso (histórica)</Button>}
+                            {item.firmaSalidaRegistrada && <Button size="xs" variant="outline" aria-label={`Ver firma de salida de ${item.nombreCompleto}`}
+                                onClick={() => setFirmaConsulta({ id: item.id, tipo: "salida" })}>Firma salida</Button>}
+                            {!item.firmaRegistrada && !item.firmaSalidaRegistrada && <Text>Sin firma</Text>}
+                            {item.firmaRegistrada && item.estado === "SALIO" && !item.firmaSalidaRegistrada && <Text fontSize="sm" color="fg.muted">Sin firma de salida</Text>}
+                        </Stack></Table.Cell>
                     </Table.Row>)}</Table.Body>
                 </Table.Root></Box>}
                 {!loading && !error && pagina && pagina.totalElements > 0 && <Flex as="nav" aria-label="Paginación de visitantes" align="center" justify="center" gap={3} wrap="wrap">
@@ -236,7 +243,7 @@ export default function ControlVisitantes() {
                     <Button variant="outline" disabled={page >= pagina.totalPages - 1} onClick={() => setPage((value) => value + 1)}>Siguiente</Button>
                 </Flex>}
             </Stack>
-            {firmaId !== null && <FirmaVisitanteDialog key={firmaId} id={firmaId} onClose={() => setFirmaId(null)} />}
+            {firmaConsulta !== null && <FirmaVisitanteDialog key={`${firmaConsulta.tipo}-${firmaConsulta.id}`} id={firmaConsulta.id} tipo={firmaConsulta.tipo} onClose={() => setFirmaConsulta(null)} />}
             {visitaSalida !== null && puedeCerrar && <VisitanteSalidaDialog key={visitaSalida.id} visita={visitaSalida} onClose={() => setVisitaSalida(null)} onRegistrada={salidaRegistrada} />}
         </Stack>
     );
