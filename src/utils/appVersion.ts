@@ -5,6 +5,7 @@ export interface AppVersion {
     component: AppVersionComponent;
     origin: AppVersionOrigin;
     revision: string | null;
+    commitMessage: string | null;
     committedAt: string | null;
     builtAt: string | null;
     dirty: boolean | null;
@@ -19,7 +20,7 @@ export const DEV_APP_VERSION_PATH = "/__exotic/app-version";
 
 export function emptyAppVersion(component: AppVersionComponent, origin: AppVersionOrigin = "unknown"): AppVersion {
     return {
-        component, origin, revision: null, committedAt: null, builtAt: null, dirty: null,
+        component, origin, revision: null, commitMessage: null, committedAt: null, builtAt: null, dirty: null,
         ciRunNumber: null, ciRunId: null, ciRunAttempt: null, buildRunId: null, buildRunAttempt: null,
     };
 }
@@ -31,6 +32,16 @@ function optionalString(value: unknown): string | null {
 function positiveInteger(value: unknown): string | null {
     const text = optionalString(value);
     return text && /^[1-9]\d{0,19}$/.test(text) ? text : null;
+}
+
+export function appVersionCommitMessage(value: unknown): string | null {
+    if (typeof value !== "string" || value.length > 8192) return null;
+    const message = value.replace(/\r\n?/g, "\n").trim();
+    const invalidControl = Array.from(message).some((character) => {
+        const code = character.charCodeAt(0);
+        return (code < 32 && code !== 9 && code !== 10) || code === 127;
+    });
+    return message && !invalidControl ? message : null;
 }
 
 export function appVersionDate(value: unknown): string | null {
@@ -51,10 +62,12 @@ export function normalizeAppVersion(value: unknown, component: AppVersionCompone
     const origin = input.origin === "github-actions" || input.origin === "development" || input.origin === "manual"
         ? input.origin : "unknown";
     const revision = optionalString(input.revision);
+    const validRevision = revision && /^(?:[a-f\d]{40}|[a-f\d]{64})$/i.test(revision) ? revision.toLowerCase() : null;
     return {
         component,
         origin,
-        revision: revision && /^(?:[a-f\d]{40}|[a-f\d]{64})$/i.test(revision) ? revision.toLowerCase() : null,
+        revision: validRevision,
+        commitMessage: validRevision ? appVersionCommitMessage(input.commitMessage) : null,
         committedAt: appVersionDate(input.committedAt),
         builtAt: appVersionDate(input.builtAt),
         dirty: typeof input.dirty === "boolean" ? input.dirty : null,

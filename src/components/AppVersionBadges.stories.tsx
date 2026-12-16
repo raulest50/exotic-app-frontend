@@ -7,6 +7,7 @@ import { emptyAppVersion, type AppVersion } from "../utils/appVersion";
 const frontendCI: AppVersion = {
     ...emptyAppVersion("frontend", "github-actions"),
     revision: "1".repeat(40),
+    commitMessage: "Mejorar los detalles de versión\n\nMostrar el mensaje del commit con tildes: versión y compilación.\nConservar el SHA de la construcción.",
     committedAt: "2026-12-04T09:30:00-05:00",
     builtAt: "2026-12-04T15:05:00Z",
     dirty: false,
@@ -15,6 +16,7 @@ const frontendCI: AppVersion = {
 };
 const backendCI: AppVersion = {
     ...frontendCI, component: "backend", revision: "a".repeat(40),
+    commitMessage: "Incluir el mensaje del commit en la identidad del backend",
     ciRunNumber: "267", ciRunId: "39822670000",
 };
 
@@ -57,6 +59,17 @@ export const DesarrolloEnVivo = () => (
 export const SinMetadatos = () => (
     <Example>
         <AppVersionBadges initialFrontendVersion={null} initialBackendVersion={null} loadFrontendVersion={null} loadBackendVersion={null} />
+    </Example>
+);
+
+export const MensajeComoTexto = () => (
+    <Example>
+        <AppVersionBadges
+            initialFrontendVersion={{ ...frontendCI, commitMessage: '<script>alert("texto literal")</script>\n\nSegunda línea <b>sin HTML</b>.\n' + "TextoLargo".repeat(50) }}
+            initialBackendVersion={{ ...backendCI, commitMessage: null }}
+            loadFrontendVersion={null}
+            loadBackendVersion={null}
+        />
     </Example>
 );
 

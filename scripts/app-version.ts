@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 import {
-    appVersionDate, appVersionLabel, appVersionOriginLabel, DEV_APP_VERSION_PATH,
+    appVersionCommitMessage, appVersionDate, appVersionLabel, appVersionOriginLabel, DEV_APP_VERSION_PATH,
     emptyAppVersion, formatAppVersionDate, normalizeAppVersion, type AppVersion,
 } from "../src/utils/appVersion.ts";
 
@@ -15,6 +15,11 @@ async function gitOutput(root: string, args: string[]): Promise<string | null> {
             timeout: GIT_TIMEOUT_MS, maxBuffer: 65_536, windowsHide: true, encoding: "utf8",
         }, (error, stdout) => resolve(error ? null : stdout.trim()));
     });
+}
+
+function decodedCommitMessage(value: string): string | null {
+    if (value.length > 43692 || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)) return null;
+    return appVersionCommitMessage(Buffer.from(value, "base64").toString("utf8"));
 }
 
 export async function readAppVersion({
@@ -49,6 +54,13 @@ export async function readAppVersion({
         buildRunId: development ? null : env.EXOTIC_BUILD_RUN_ID,
         buildRunAttempt: development ? null : env.EXOTIC_BUILD_RUN_ATTEMPT,
     }, "frontend");
+    if (metadata.revision) {
+        const encoded = !development && env.EXOTIC_SOURCE_REVISION?.toLowerCase() === metadata.revision
+            ? env.EXOTIC_SOURCE_COMMIT_MESSAGE_BASE64 : undefined;
+        metadata.commitMessage = encoded !== undefined
+            ? decodedCommitMessage(encoded)
+            : appVersionCommitMessage(await gitOutput(root, ["show", "-s", "--format=%B", metadata.revision]));
+    }
     return metadata;
 }
 
@@ -86,7 +98,10 @@ export function appVersionDevPlugin(root = projectRoot): Plugin {
                     response.end("{}");
                     return;
                 }
-                void read().then((version) => response.end(JSON.stringify(version)));
+                void read().then((version) => {
+                    response.statusCode = 200;
+                    response.end(JSON.stringify(version));
+                });
             });
         },
     };
@@ -106,6 +121,7 @@ if ((import.meta as ImportMeta & { main?: boolean }).main) {
             console.log([
                 `${appVersionLabel(version)} · ${appVersionOriginLabel(version.origin)}`,
                 `Commit: ${version.revision ?? "No disponible"}`,
+                `Mensaje del commit: ${version.commitMessage ?? "No disponible"}`,
                 `Fecha del commit (America/Bogota): ${formatAppVersionDate(version.committedAt)}`,
                 `Compilación (America/Bogota): ${formatAppVersionDate(version.builtAt)}`,
                 `Cambios locales: ${version.dirty === null ? "No disponible" : version.dirty ? "Sí" : "No detectados"}`,

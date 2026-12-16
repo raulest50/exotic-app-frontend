@@ -199,6 +199,17 @@ export function AppVersionBadges({
                                         </Text>
                                         {version.revision && <Button mt={1} variant="ghost" size="xs" onClick={() => void copyRevision()}>Copiar SHA</Button>}
                                     </VersionRow>
+                                    <VersionRow label="Mensaje del commit">
+                                        <Text userSelect="text" whiteSpace="pre-wrap">{version.commitMessage?.split("\n", 1)[0] ?? "No disponible"}</Text>
+                                        {version.commitMessage?.includes("\n") && (
+                                            <Box as="details" key={`${selected}:${version.revision}`} mt={1}>
+                                                <Box as="summary" fontSize="xs" cursor="pointer" color="app.textMuted" rounded="sm" _focusVisible={{ outline: "2px solid", outlineColor: "colorPalette.focusRing", outlineOffset: "2px" }}>
+                                                    Ver mensaje completo
+                                                </Box>
+                                                <Text mt={2} whiteSpace="pre-wrap" userSelect="text">{version.commitMessage}</Text>
+                                            </Box>
+                                        )}
+                                    </VersionRow>
                                     <VersionRow label="Fecha del commit · America/Bogota">{formatAppVersionDate(version.committedAt)}</VersionRow>
                                     <VersionRow label="Compilación · America/Bogota">
                                         {frontendDevelopment ? "No aplica en desarrollo" : formatAppVersionDate(version.builtAt)}
