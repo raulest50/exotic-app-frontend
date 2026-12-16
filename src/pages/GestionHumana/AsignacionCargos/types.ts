@@ -1,8 +1,10 @@
+import type { IdentificacionPersonal } from '../types';
+
 export type EstadoAsignacion = "TODOS" | "SIN_CARGO" | "CON_CARGO";
 export type EstadoTrabajador = "ACTIVO" | "INACTIVO";
 export type OperacionAsignacion = "ASIGNAR" | "REASIGNAR" | "RETIRAR";
 
-export interface TrabajadorAsignacion {
+export interface TrabajadorAsignacion extends IdentificacionPersonal {
     empleadoId: number;
     nombres: string;
     apellidos: string;

@@ -22,6 +22,7 @@ import {
     getEstadoIntegranteText,
     IntegrantePersonal,
 } from '../../../pages/GestionHumana/types.tsx';
+import { documentoPersonal } from '../../../features/identificacion/types';
 import { LuSearch } from 'react-icons/lu';
 
 interface IntegrantePersonalPickerProps {
@@ -146,7 +147,7 @@ const IntegrantePersonalPicker = ({
                                             value={searchText}
                                             onChange={(e) => setSearchText(e.target.value)}
                                             onKeyDown={onKeyPressInputBuscar}
-                                            placeholder="Ingrese cédula, nombre o apellido"
+                                            placeholder="Ingrese documento, nombre o apellido"
                                             disabled={isLoading}
                                         />
                                         <Button
@@ -163,7 +164,7 @@ const IntegrantePersonalPicker = ({
                                             <Table.Root variant="line" size="sm">
                                                 <Table.Header>
                                                     <Table.Row>
-                                                        <Table.ColumnHeader>Cédula</Table.ColumnHeader>
+                                                        <Table.ColumnHeader>Identificación</Table.ColumnHeader>
                                                         <Table.ColumnHeader>Nombres</Table.ColumnHeader>
                                                         <Table.ColumnHeader>Apellidos</Table.ColumnHeader>
                                                         <Table.ColumnHeader>Cargo</Table.ColumnHeader>
@@ -179,7 +180,7 @@ const IntegrantePersonalPicker = ({
                                                             bg={selectedIntegranteId === integrante.id ? 'teal.100' : 'transparent'}
                                                             _hover={{ bg: 'gray.100', cursor: 'pointer' }}
                                                         >
-                                                            <Table.Cell>{integrante.id}</Table.Cell>
+                                                            <Table.Cell>{documentoPersonal(integrante)}</Table.Cell>
                                                             <Table.Cell>{integrante.nombres}</Table.Cell>
                                                             <Table.Cell>{integrante.apellidos}</Table.Cell>
                                                             <Table.Cell>{integrante.cargo ?? '-'}</Table.Cell>

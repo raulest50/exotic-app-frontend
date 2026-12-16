@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { documentoPersonal } from '../../../features/identificacion/types';
 import { Box, Button, Field, Flex, Heading, Input, NativeSelect, SimpleGrid, Stack, Text, Textarea } from "@chakra-ui/react";
 import { errorPermiso, permisosApi } from "./permisosPersonalApi";
 import { MOTIVOS_PERMISO, type BorradorPermiso, type ContextoPermisos, type MotivoPermiso, type PermisoDetalle, type UnidadPermiso } from "./types";
@@ -71,7 +72,7 @@ export default function PermisoPersonalFormulario({ contexto, inicial, onSaved, 
             <SimpleGrid columns={{ base: 1, md: 2 }} gap={4}>
                 <Field.Root><Field.Label htmlFor="permiso-trabajador">Trabajador</Field.Label><Input id="permiso-trabajador" readOnly value={empleado?.nombre ?? "Sin trabajador vinculado"} /></Field.Root>
                 <Field.Root><Field.Label htmlFor="permiso-cargo">Cargo</Field.Label><Input id="permiso-cargo" readOnly value={empleado?.cargo ?? "Sin cargo registrado"} /></Field.Root>
-                <Field.Root><Field.Label htmlFor="permiso-identificacion">Identificación</Field.Label><Input id="permiso-identificacion" readOnly value={empleado?.id ?? "Sin identificación registrada"} /></Field.Root>
+                <Field.Root><Field.Label htmlFor="permiso-identificacion">Identificación actual</Field.Label><Input id="permiso-identificacion" readOnly value={documentoPersonal(empleado)} /></Field.Root>
                 <Field.Root><Field.Label htmlFor="permiso-fecha-solicitud">Fecha de solicitud</Field.Label><Input id="permiso-fecha-solicitud" readOnly value={inicial?.fechaSolicitud ?? "Se asigna al guardar"} /></Field.Root>
                 <Field.Root required invalid={!!errores.proceso}><Field.Label htmlFor="permiso-proceso">Proceso</Field.Label><Input id="permiso-proceso" maxLength={200} value={datos.proceso} disabled={busy} onChange={(e) => cambiar("proceso", e.target.value)} /><Field.ErrorText>{errores.proceso}</Field.ErrorText></Field.Root>
             </SimpleGrid>

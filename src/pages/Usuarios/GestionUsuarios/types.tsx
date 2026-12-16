@@ -19,9 +19,10 @@ export interface ModuloAccesoFE {
     tabs: TabAccesoFE[];
 }
 
-export interface User {
+import type { DocumentoIdentidad } from '../../../features/identificacion/types';
+
+export interface User extends DocumentoIdentidad {
     id: number;
-    cedula: number;
     username: string;
     nombreCompleto?: string;
     password?: string;

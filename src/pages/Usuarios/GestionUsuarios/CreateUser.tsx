@@ -1,9 +1,10 @@
 // src/pages/Usuarios/CreateUser.tsx
 import { useState } from 'react';
-import { Box, Button, Input, Heading, Grid, GridItem, Flex, Field } from '@chakra-ui/react';
+import { Box, Button, Input, Heading, Grid, GridItem, Flex, Field, NativeSelect } from '@chakra-ui/react';
 import { useAppToast } from "@/components/ui/use-app-toast";
 import axios from 'axios';
 import EndPointsURL from '../../../api/EndPointsURL.tsx';
+import { TIPOS_IDENTIFICACION, validarIdentificacion, errorIdentificacion, type TipoIdentificacion } from '../../../features/identificacion/types';
 
 type Props = {
     onUserCreated: () => void;
@@ -11,7 +12,9 @@ type Props = {
 };
 
 export default function CreateUser({ onUserCreated, onCancel }: Props) {
-    const [cedula, setCedula] = useState('');
+    const [tipoIdentificacion, setTipoIdentificacion] = useState<TipoIdentificacion>('CC');
+    const [numeroIdentificacion, setNumeroIdentificacion] = useState('');
+    const [documentoError, setDocumentoError] = useState('');
     const [username, setUsername] = useState('');
     const [nombreCompleto, setNombreCompleto] = useState('');
     const [password, setPassword] = useState('');
@@ -30,6 +33,9 @@ export default function CreateUser({ onUserCreated, onCancel }: Props) {
     };
 
     const handleCreate = async () => {
+        const documentoInvalido = validarIdentificacion(tipoIdentificacion, numeroIdentificacion);
+        setDocumentoError(documentoInvalido ?? '');
+        if (documentoInvalido) return;
         // Validate email
         if (!email) {
             setEmailError('El correo electrónico es requerido');
@@ -44,7 +50,8 @@ export default function CreateUser({ onUserCreated, onCancel }: Props) {
         setIsLoading(true);
         try {
             await axios.post(`${EndPointsURL.getDomain()}/usuarios`, {
-                cedula: Number(cedula),
+                tipoIdentificacion,
+                numeroIdentificacion: numeroIdentificacion.trim().toUpperCase(),
                 username,
                 nombreCompleto,
                 password,
@@ -66,7 +73,7 @@ export default function CreateUser({ onUserCreated, onCancel }: Props) {
         } catch (error) {
             toast({
                 title: "Error",
-                description: "No se pudo crear el usuario.",
+                description: errorIdentificacion(error, "No se pudo crear el usuario."),
                 status: "error",
                 duration: 5000,
                 isClosable: true,
@@ -82,12 +89,24 @@ export default function CreateUser({ onUserCreated, onCancel }: Props) {
             <Grid templateColumns="repeat(2, 1fr)" gap={4}>
                 <GridItem>
                     <Field.Root required>
-                        <Field.Label>Cédula</Field.Label>
+                        <Field.Label>Tipo de identificación</Field.Label>
+                        <NativeSelect.Root disabled={isLoading}><NativeSelect.Field value={tipoIdentificacion} onChange={(e) => { setTipoIdentificacion(e.target.value as TipoIdentificacion); setDocumentoError(''); }}>
+                            {Object.entries(TIPOS_IDENTIFICACION).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                        </NativeSelect.Field><NativeSelect.Indicator /></NativeSelect.Root>
+                    </Field.Root>
+                </GridItem>
+                <GridItem>
+                    <Field.Root required invalid={!!documentoError}>
+                        <Field.Label>Número de identificación</Field.Label>
                         <Input autoComplete={"off"}
-                               type="number"
-                               value={cedula}
-                               onChange={(e) => setCedula(e.target.value)}
+                               value={numeroIdentificacion}
+                               onChange={(e) => { setNumeroIdentificacion(e.target.value); setDocumentoError(''); }}
+                               inputMode={tipoIdentificacion === 'PASAPORTE' ? 'text' : 'numeric'}
+                               maxLength={30}
+                               autoCapitalize="characters"
+                               disabled={isLoading}
                         />
+                        {documentoError && <Field.ErrorText>{documentoError}</Field.ErrorText>}
                     </Field.Root>
                 </GridItem>
                 <GridItem>

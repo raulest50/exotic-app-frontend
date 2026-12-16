@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { documentoPersonal } from '../../../features/identificacion/types';
 import { Box, Button, Field, Flex, Heading, NativeSelect, Stack, Text, Textarea } from "@chakra-ui/react";
 import { cancelado, errorPermiso, permisosApi } from "./permisosPersonalApi";
 import type { ConfiguracionPermisos } from "./types";
@@ -15,6 +16,11 @@ export default function PermisosConfiguracion({ onBack, onUpdate }: Props) {
     const [busy, setBusy] = useState(false);
     const [revision, setRevision] = useState(0);
     const seleccionado = config?.empleados.find((item) => String(item.empleado.id) === empleadoId);
+    const cuenta = config?.usuarios.find((usuario) => String(usuario.id) === usuarioId);
+    const cambiaCuenta = !!seleccionado && usuarioId !== (seleccionado.empleado.usuarioId ? String(seleccionado.empleado.usuarioId) : '');
+    const documentoIncompatible = !!usuarioId && !!seleccionado && (!cuenta?.tipoIdentificacion || !cuenta.numeroIdentificacion
+        || cuenta.tipoIdentificacion !== seleccionado.empleado.tipoIdentificacion
+        || cuenta.numeroIdentificacion !== seleccionado.empleado.numeroIdentificacion);
     useEffect(() => {
         const controller = new AbortController();
         permisosApi.configuracion(controller.signal).then((data) => { setConfig(data); setError(""); }).catch((e: unknown) => { if (!cancelado(e)) setError(errorPermiso(e)); });
@@ -26,7 +32,7 @@ export default function PermisosConfiguracion({ onBack, onUpdate }: Props) {
         setJefeId(item?.jefeConfigurado ? String(item.jefeConfigurado.id) : ""); setMotivo(""); setError(""); setMensaje("");
     };
     const guardar = async () => {
-        if (!seleccionado || !motivo.trim() || busy) return;
+        if (!seleccionado || !motivo.trim() || busy || (cambiaCuenta && documentoIncompatible)) return;
         setBusy(true); setError(""); setMensaje("");
         try {
             await permisosApi.configurar(seleccionado.empleado.id, { version: seleccionado.version, usuarioId: usuarioId ? Number(usuarioId) : null, jefeUsuarioId: jefeId ? Number(jefeId) : null, motivo: motivo.trim() });
@@ -41,14 +47,16 @@ export default function PermisosConfiguracion({ onBack, onUpdate }: Props) {
         {mensaje && <Text role="status" color="fg.success">{mensaje}</Text>}
         {!config && !error && <Text role="status">Cargando configuración…</Text>}
         {config && <Box borderWidth="1px" p={{ base: 3, md: 5 }} rounded="lg"><Stack gap={4}>
-            <Field.Root><Field.Label htmlFor="permiso-config-empleado">Trabajador</Field.Label><NativeSelect.Root disabled={busy}><NativeSelect.Field id="permiso-config-empleado" value={empleadoId} onChange={(e) => seleccionar(e.target.value)}><option value="">Seleccione un trabajador</option>{config.empleados.map(({ empleado }) => <option key={empleado.id} value={empleado.id}>{empleado.nombre} · {empleado.id}{empleado.usuarioId ? " · Vinculado" : " · Sin cuenta"}</option>)}</NativeSelect.Field><NativeSelect.Indicator /></NativeSelect.Root></Field.Root>
+            <Field.Root><Field.Label htmlFor="permiso-config-empleado">Trabajador</Field.Label><NativeSelect.Root disabled={busy}><NativeSelect.Field id="permiso-config-empleado" value={empleadoId} onChange={(e) => seleccionar(e.target.value)}><option value="">Seleccione un trabajador</option>{config.empleados.map(({ empleado }) => <option key={empleado.id} value={empleado.id}>{empleado.nombre} · {documentoPersonal(empleado)}{empleado.usuarioId ? " · Vinculado" : " · Sin cuenta"}</option>)}</NativeSelect.Field><NativeSelect.Indicator /></NativeSelect.Root></Field.Root>
             {seleccionado && <>
                 <Text fontSize="sm" color="fg.muted">Cargo: {seleccionado.empleado.cargo ?? "Sin registrar"} · Jefe en organigrama: {seleccionado.jefeOrganigrama?.nombre ?? "Sin responsable disponible"}</Text>
-                <Field.Root><Field.Label htmlFor="permiso-config-usuario">Cuenta del trabajador</Field.Label><NativeSelect.Root disabled={busy}><NativeSelect.Field id="permiso-config-usuario" value={usuarioId} onChange={(e) => setUsuarioId(e.target.value)}><option value="">Sin cuenta vinculada</option>{config.usuarios.map((usuario) => <option key={usuario.id} value={usuario.id}>{usuario.nombre} · {usuario.username}</option>)}</NativeSelect.Field><NativeSelect.Indicator /></NativeSelect.Root><Field.HelperText>Compruebe la identidad antes de vincular. No se realizan asociaciones automáticas por nombre o documento.</Field.HelperText></Field.Root>
+                <Field.Root invalid={cambiaCuenta && documentoIncompatible}><Field.Label htmlFor="permiso-config-usuario">Cuenta del trabajador</Field.Label><NativeSelect.Root disabled={busy}><NativeSelect.Field id="permiso-config-usuario" value={usuarioId} onChange={(e) => setUsuarioId(e.target.value)}><option value="">Sin cuenta vinculada</option>{config.usuarios.map((usuario) => <option key={usuario.id} value={usuario.id}>{usuario.nombre} · {usuario.username} · {documentoPersonal(usuario)}</option>)}</NativeSelect.Field><NativeSelect.Indicator /></NativeSelect.Root><Field.HelperText>Para vincular, el tipo y número de identificación deben coincidir. No se crean asociaciones automáticamente.</Field.HelperText>
+                    {cambiaCuenta && documentoIncompatible && <Field.ErrorText>Los documentos no coinciden. Corrija la identificación desde Usuarios o Gestión Humana antes de vincular esta cuenta.</Field.ErrorText>}
+                </Field.Root>
                 <Field.Root><Field.Label htmlFor="permiso-config-jefe">Jefe autorizador</Field.Label><NativeSelect.Root disabled={busy}><NativeSelect.Field id="permiso-config-jefe" value={jefeId} onChange={(e) => setJefeId(e.target.value)}><option value="">Usar responsable del organigrama</option>{config.usuarios.filter((usuario) => String(usuario.id) !== usuarioId).map((usuario) => <option key={usuario.id} value={usuario.id}>{usuario.nombre} · {usuario.username}</option>)}</NativeSelect.Field><NativeSelect.Indicator /></NativeSelect.Root><Field.HelperText>El jefe requiere acceso a Gestión Humana / Aprobaciones de nivel 2 o superior para decidir. El acceso a Permisos permite gestionar únicamente solicitudes propias. Una cuenta no puede aprobar su propia solicitud.</Field.HelperText></Field.Root>
                 {!jefeId && !seleccionado.jefeOrganigrama && <Text color="fg.warning">El organigrama no ofrece un jefe para este trabajador. Asigne un responsable para habilitar su presentación.</Text>}
                 <Field.Root required><Field.Label htmlFor="permiso-config-motivo">Motivo del cambio</Field.Label><Textarea id="permiso-config-motivo" rows={2} maxLength={1000} value={motivo} disabled={busy} onChange={(e) => setMotivo(e.target.value)} /></Field.Root>
-                <Button alignSelf="end" loading={busy} disabled={busy || !motivo.trim()} onClick={() => { void guardar(); }}>Guardar configuración</Button>
+                <Button alignSelf="end" loading={busy} disabled={busy || !motivo.trim() || (cambiaCuenta && documentoIncompatible)} onClick={() => { void guardar(); }}>Guardar configuración</Button>
             </>}
         </Stack></Box>}
     </Stack>;

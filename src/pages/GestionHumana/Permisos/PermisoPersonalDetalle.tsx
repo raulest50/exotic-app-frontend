@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { documentoPersonal } from '../../../features/identificacion/types';
 import { Badge, Box, Button, CloseButton, Dialog, Field, Flex, Heading, Image, Portal, SimpleGrid, Stack, Text, Textarea } from "@chakra-ui/react";
 import PermisoFirmaDialog from "./PermisoFirmaDialog";
 import { descargarPermiso, errorPermiso, imagenFirma, permisosApi } from "./permisosPersonalApi";
@@ -70,7 +71,7 @@ export default function PermisoPersonalDetalle({ modo, puedeAnularAdministrativa
         {paraFirmar && puedePresentar && <Box bg="bg.subtle" p={4} rounded="md"><Text>Su borrador quedó guardado. Revise este expediente completo; después seleccione «Firmar y presentar».</Text></Box>}
         {error && <Text role="alert" color="fg.error">{error}</Text>}
         <Box borderWidth="1px" rounded="lg" p={{ base: 3, md: 5 }}><Stack gap={4}><Heading size="md">Solicitud</Heading><SimpleGrid columns={{ base: 1, md: 2, xl: 3 }} gap={4}>
-            <Dato label="Trabajador" value={detalle.empleado.nombre} /><Dato label="Identificación" value={detalle.empleado.id} /><Dato label="Cargo" value={detalle.empleado.cargo} />
+            <Dato label="Trabajador" value={detalle.empleado.nombre} /><Dato label="Identificación actual" value={documentoPersonal(detalle.empleado)} /><Dato label="Cargo" value={detalle.empleado.cargo} />
             <Dato label="Fecha de solicitud" value={detalle.fechaSolicitud} /><Dato label="Proceso" value={detalle.proceso} /><Dato label="Jefe autorizador" value={detalle.jefe?.nombre} />
             <Dato label="Motivo" value={detalle.motivo ? MOTIVOS_PERMISO[detalle.motivo] : null} /><Dato label="Desde" value={detalle.fechaDesde} /><Dato label="Hasta" value={detalle.fechaHasta} />
             <Dato label="Duración solicitada" value={detalle.cantidad !== null ? `${detalle.cantidad} ${detalle.unidad?.toLowerCase() ?? ""}` : null} />

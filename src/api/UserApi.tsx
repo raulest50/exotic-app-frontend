@@ -8,10 +8,10 @@ import axios from 'axios';
 import EndPointsURL from './EndPointsURL';
 import type { AreaResponsableSummary } from './userAssignmentStatus.ts';
 import type { ModuloAccesoFE, TabAccesoFE } from '../pages/Usuarios/GestionUsuarios/types.tsx';
+import type { DocumentoIdentidad } from '../features/identificacion/types';
 
-export interface User {
+export interface User extends DocumentoIdentidad {
     id: number;
-    cedula: number;
     username: string;
     nombreCompleto?: string;
     email?: string;

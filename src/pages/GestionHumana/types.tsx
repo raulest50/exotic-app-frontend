@@ -30,7 +30,10 @@ export enum TipoDocTran {
 
 export type DepartamentoIntegrante = 'PRODUCCION' | 'ADMINISTRATIVO';
 
-export interface IntegrantePersonalResumen {
+import type { IdentificacionPersonal } from '../../features/identificacion/types';
+export type { TipoIdentificacion, IdentificacionPersonal } from '../../features/identificacion/types';
+
+export interface IntegrantePersonalResumen extends IdentificacionPersonal {
     id: number;
     nombres: string;
     apellidos: string;
@@ -57,7 +60,7 @@ export interface IntegrantePersonalDetalle extends IntegrantePersonalResumen {
     fechaRegistro?: string;
 }
 
-export interface IntegrantePersonalRequest {
+export interface IntegrantePersonalRequest extends IdentificacionPersonal {
     id?: number;
     nombres: string;
     apellidos: string;

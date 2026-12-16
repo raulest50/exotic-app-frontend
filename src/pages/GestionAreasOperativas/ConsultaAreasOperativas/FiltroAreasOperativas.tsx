@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { documentoPersonal } from '../../../features/identificacion/types';
 import {
     Box,
     Button,
@@ -118,7 +119,7 @@ export default function FiltroAreasOperativas({ onBuscar, loading }: FiltroAreas
                             )}
                         >
                             <Input
-                                value={responsable ? `${responsable.cedula} - ${responsable.nombreCompleto || responsable.username}` : ''}
+                                value={responsable ? `${documentoPersonal(responsable)} - ${responsable.nombreCompleto || responsable.username}` : ''}
                                 placeholder="Seleccione un responsable"
                                 readOnly
                                 bg="app.inputReadonly"

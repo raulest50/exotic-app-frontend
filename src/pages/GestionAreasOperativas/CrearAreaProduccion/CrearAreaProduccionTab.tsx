@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { documentoPersonal } from '../../../features/identificacion/types';
 import { Box, Button, Heading, IconButton, Input, InputGroup, Switch, Tag, Text, VStack, Wrap, WrapItem, Field } from '@chakra-ui/react';
 import { useAppToast } from "@/components/ui/use-app-toast";
 import axios from 'axios';
@@ -195,7 +196,7 @@ function CrearAreaProduccionTab() {
                         )}
                     >
                         <Input
-                            value={responsable ? `${responsable.cedula} - ${responsable.nombreCompleto || responsable.username}` : ''}
+                            value={responsable ? `${documentoPersonal(responsable)} - ${responsable.nombreCompleto || responsable.username}` : ''}
                             placeholder="Seleccione un responsable"
                             readOnly
                             bg="app.inputReadonly"

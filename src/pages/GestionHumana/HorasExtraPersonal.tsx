@@ -33,6 +33,7 @@ import {
     RegistroHoraExtra,
     RegistroHoraExtraRequest,
 } from './types';
+import { documentoPersonal } from '../../features/identificacion/types';
 import { LuCheck, LuPlus, LuSearch, LuTrash2, LuX } from 'react-icons/lu';
 
 type DecisionAccion = 'rechazar' | 'anular';
@@ -262,7 +263,7 @@ export function HorasExtraPersonal() {
     );
 
     const selectedIntegranteLabel = selectedIntegrante
-        ? `${selectedIntegrante.id} - ${selectedIntegrante.nombres} ${selectedIntegrante.apellidos}`
+        ? `${documentoPersonal(selectedIntegrante)} - ${selectedIntegrante.nombres} ${selectedIntegrante.apellidos}`
         : '';
 
     return (

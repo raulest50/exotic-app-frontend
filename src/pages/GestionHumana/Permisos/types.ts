@@ -1,3 +1,6 @@
+import type { IdentificacionPersonal } from '../types';
+import type { DocumentoIdentidad } from '../../../features/identificacion/types';
+
 export type EstadoPermiso = "BORRADOR" | "SOLICITADA" | "APROBADA" | "RECHAZADA" | "ANULADA";
 export type UnidadPermiso = "HORAS" | "DIAS" | "MESES";
 export type ScopePermiso = "MIAS" | "POR_REVISAR" | "TODAS";
@@ -18,8 +21,8 @@ export type MotivoPermiso = keyof typeof MOTIVOS_PERMISO;
 export const ESTADOS_PERMISO: Record<EstadoPermiso, string> = {
     BORRADOR: "Borrador", SOLICITADA: "Solicitada", APROBADA: "Aprobada", RECHAZADA: "Rechazada", ANULADA: "Anulada",
 };
-export interface UsuarioPermiso { id: number; username: string; nombre: string }
-export interface EmpleadoPermiso { id: number; nombre: string; cargo: string | null; proceso: string | null; usuarioId: number | null }
+export interface UsuarioPermiso extends DocumentoIdentidad { id: number; username: string; nombre: string }
+export interface EmpleadoPermiso extends IdentificacionPersonal { id: number; nombre: string; cargo: string | null; proceso: string | null; usuarioId: number | null }
 export interface ContextoPermisos {
     usuarioId: number; usuarioNombre: string; nivel: number; empleado: EmpleadoPermiso | null; jefe: UsuarioPermiso | null;
     habilitado: boolean; impedimentos: string[]; puedeRevisar: boolean; puedeConsultarTodas: boolean; puedeConfigurar: boolean;

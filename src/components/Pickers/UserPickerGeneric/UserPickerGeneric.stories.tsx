@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import UserGenericPicker from './UserPickerGeneric.tsx';
 import { User } from '../../../pages/Usuarios/GestionUsuarios/types.tsx';
+import { documentoPersonal } from '../../../features/identificacion/types';
 import { Button, Box, Text, VStack } from '@chakra-ui/react';
 
 export const Default = () => {
@@ -27,7 +28,7 @@ export const Default = () => {
         <Box p={4} borderWidth="1px" borderRadius="md" bg="gray.50" width="100%">
           <Text fontWeight="bold">Usuario Seleccionado:</Text>
           <Text>ID: {selectedUser.id}</Text>
-          <Text>Cédula: {selectedUser.cedula}</Text>
+          <Text>Identificación: {documentoPersonal(selectedUser)}</Text>
           <Text>Nombre: {selectedUser.nombreCompleto || selectedUser.username}</Text>
           <Text>Username: {selectedUser.username}</Text>
         </Box>

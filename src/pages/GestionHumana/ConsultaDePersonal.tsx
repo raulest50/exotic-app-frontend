@@ -19,6 +19,8 @@ import axios, { AxiosError } from 'axios';
 import EndPointsURL from '../../api/EndPointsURL';
 import MyPagination from '../../components/MyPagination';
 import ListaIntegrantes from './ListaIntegrantes';
+import { ConfirmarIdentificacionDialog } from '../../features/identificacion/ConfirmarIdentificacionDialog';
+import { propagacionRequerida, errorIdentificacion, TIPOS_IDENTIFICACION, validarIdentificacion, type TipoIdentificacion, type PropagacionIdentificacion } from '../../features/identificacion/types';
 import {
     DepartamentoIntegrante,
     EstadoCivil,
@@ -31,7 +33,8 @@ import {
 } from './types';
 
 interface DetalleForm {
-    id: string;
+    tipoIdentificacion: TipoIdentificacion;
+    numeroIdentificacion: string;
     nombres: string;
     apellidos: string;
     celular: string;
@@ -54,7 +57,8 @@ interface DetalleForm {
 }
 
 const emptyDetalleForm: DetalleForm = {
-    id: '',
+    tipoIdentificacion: 'CC',
+    numeroIdentificacion: '',
     nombres: '',
     apellidos: '',
     celular: '',
@@ -84,6 +88,7 @@ export function ConsultaDePersonal() {
     const [loading, setLoading] = useState(false);
     const [loadingDetalle, setLoadingDetalle] = useState(false);
     const [savingDetalle, setSavingDetalle] = useState(false);
+    const [pendiente, setPendiente] = useState<{ payload: IntegrantePersonalRequest; propagacion: PropagacionIdentificacion } | null>(null);
     const [detalle, setDetalle] = useState<IntegrantePersonalDetalle | null>(null);
     const [detalleForm, setDetalleForm] = useState<DetalleForm>(emptyDetalleForm);
 
@@ -129,17 +134,19 @@ export function ConsultaDePersonal() {
         }
     };
 
-    const guardarDetalle = async () => {
-        if (!detalle || !validarDetalle()) return;
+    const guardarDetalle = async (confirmation?: PropagacionIdentificacion, frozenPayload?: IntegrantePersonalRequest) => {
+        if (!detalle || savingDetalle || (!frozenPayload && !validarDetalle())) return;
+        const payload = frozenPayload ?? buildPayload(detalleForm);
         setSavingDetalle(true);
         try {
             const url = endPoints.update_integrante_personal.replace('{id}', String(detalle.id));
             const response = await axios.put<IntegrantePersonalDetalle>(
                 `${url}?usuarioResponsable=sistema`,
-                buildPayload(detalleForm),
+                { ...payload, confirmacionIdentificacion: confirmation },
                 { headers: { 'Content-Type': 'application/json' } }
             );
             setDetalle(response.data);
+            setPendiente(null);
             setDetalleForm(toDetalleForm(response.data));
             toast({
                 title: 'Integrante actualizado',
@@ -149,6 +156,12 @@ export function ConsultaDePersonal() {
             });
             onBuscar(currentPage);
         } catch (error) {
+            const propagacion = propagacionRequerida(error);
+            if (propagacion) {
+                setPendiente({ payload, propagacion });
+                return;
+            }
+            setPendiente(null);
             mostrarError(error, 'No fue posible actualizar el integrante.');
         } finally {
             setSavingDetalle(false);
@@ -164,6 +177,11 @@ export function ConsultaDePersonal() {
     };
 
     const validarDetalle = () => {
+        const errorDocumento = validarIdentificacion(detalleForm.tipoIdentificacion, detalleForm.numeroIdentificacion);
+        if (errorDocumento) {
+            toast({ title: 'Identificación inválida', description: errorDocumento, status: 'error', duration: 4500, isClosable: true });
+            return false;
+        }
         if (
             !detalleForm.nombres.trim() ||
             !detalleForm.apellidos.trim() ||
@@ -245,7 +263,7 @@ export function ConsultaDePersonal() {
         const data = err.response?.data;
         toast({
             title: 'Error',
-            description: data?.message || data?.detail || data?.error || fallback,
+            description: errorIdentificacion(error, data?.message || data?.detail || data?.error || fallback),
             status: 'error',
             duration: 5000,
             isClosable: true,
@@ -257,7 +275,7 @@ export function ConsultaDePersonal() {
             <Flex direction="column" p="1em" gap="2">
                 <Flex direction="row" gap={2} align="center">
                     <Input
-                        placeholder="Buscar por cédula, nombre o apellido"
+                        placeholder="Buscar por documento, nombre o apellido"
                         value={searchText}
                         onChange={(e) => setSearchText(e.target.value)}
                         onKeyDown={(e) => {
@@ -303,9 +321,17 @@ export function ConsultaDePersonal() {
                             <Dialog.Body>
                                 <Grid templateColumns={['1fr', 'repeat(2, 1fr)']} gap={4}>
                                     <GridItem>
-                                        <Field.Root>
-                                            <Field.Label>Cédula</Field.Label>
-                                            <Input value={detalleForm.id} readOnly />
+                                        <Field.Root required>
+                                            <Field.Label>Tipo de identificación</Field.Label>
+                                            <NativeSelect.Root disabled={savingDetalle}><NativeSelect.Field value={detalleForm.tipoIdentificacion} onChange={(e) => updateForm('tipoIdentificacion', e.target.value as TipoIdentificacion)}>
+                                                {Object.entries(TIPOS_IDENTIFICACION).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                                            </NativeSelect.Field><NativeSelect.Indicator /></NativeSelect.Root>
+                                        </Field.Root>
+                                    </GridItem>
+                                    <GridItem>
+                                        <Field.Root required>
+                                            <Field.Label>Número de identificación</Field.Label>
+                                            <Input value={detalleForm.numeroIdentificacion} onChange={(e) => updateForm('numeroIdentificacion', e.target.value)} maxLength={30} inputMode={detalleForm.tipoIdentificacion === 'PASAPORTE' ? 'text' : 'numeric'} autoCapitalize="characters" disabled={savingDetalle} />
                                         </Field.Root>
                                     </GridItem>
                                     <GridItem>
@@ -469,7 +495,7 @@ export function ConsultaDePersonal() {
                                 <Button variant="ghost" mr={3} onClick={detalleModal.onClose}>
                                     Cerrar
                                 </Button>
-                                <Button colorPalette="blue" onClick={guardarDetalle} loading={savingDetalle}>
+                                <Button colorPalette="blue" onClick={() => { void guardarDetalle(); }} loading={savingDetalle} disabled={!!pendiente}>
                                     Guardar cambios
                                 </Button>
                             </Dialog.Footer>
@@ -478,13 +504,16 @@ export function ConsultaDePersonal() {
 
                 </Portal>
             </Dialog.Root>
+            <ConfirmarIdentificacionDialog propagacion={pendiente?.propagacion ?? null} busy={savingDetalle} onCancel={() => setPendiente(null)}
+                onConfirm={() => { if (pendiente) void guardarDetalle(pendiente.propagacion, pendiente.payload); }} />
         </Container>
     );
 }
 
 function toDetalleForm(detalle: IntegrantePersonalDetalle): DetalleForm {
     return {
-        id: String(detalle.id),
+        tipoIdentificacion: detalle.tipoIdentificacion,
+        numeroIdentificacion: detalle.numeroIdentificacion,
         nombres: detalle.nombres ?? '',
         apellidos: detalle.apellidos ?? '',
         celular: detalle.celular ?? '',
@@ -509,7 +538,8 @@ function toDetalleForm(detalle: IntegrantePersonalDetalle): DetalleForm {
 
 function buildPayload(form: DetalleForm): IntegrantePersonalRequest {
     return {
-        id: Number(form.id),
+        tipoIdentificacion: form.tipoIdentificacion,
+        numeroIdentificacion: form.numeroIdentificacion.trim().toUpperCase(),
         nombres: form.nombres.trim(),
         apellidos: form.apellidos.trim(),
         celular: form.celular.trim(),

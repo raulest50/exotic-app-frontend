@@ -1,4 +1,5 @@
 import type { AlcanceEjecucion, AlcanceMps, VisibilidadMps } from "../../../api/mpsAreaConfig";
+import type { DocumentoIdentidad } from '../../../features/identificacion/types';
 
 export interface CategoriaHabilitada {
     categoriaId: number;
@@ -22,9 +23,8 @@ export interface AreaOperativa {
     alcanceEjecucion?: AlcanceEjecucion;
     requiereEquipoLoteOf?: boolean;
     requiereReporteProduccionEtapa?: boolean;
-    responsableArea: {
+    responsableArea: DocumentoIdentidad & {
         id: number;
-        cedula: number;
         username: string;
         nombreCompleto: string;
     } | null;

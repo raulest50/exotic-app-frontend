@@ -7,10 +7,13 @@ import {
     getEstadoIntegranteText,
     IntegrantePersonal,
 } from '../../../pages/GestionHumana/types.tsx';
+import { documentoPersonal } from '../../../features/identificacion/types';
 
 const integrantesMock: IntegrantePersonal[] = [
     {
         id: 10101010,
+        tipoIdentificacion: 'CC',
+        numeroIdentificacion: '0010101010',
         nombres: 'Laura',
         apellidos: 'Rojas Peña',
         cargo: 'Analista RH',
@@ -19,6 +22,8 @@ const integrantesMock: IntegrantePersonal[] = [
     },
     {
         id: 20202020,
+        tipoIdentificacion: 'PASAPORTE',
+        numeroIdentificacion: 'AB202020',
         nombres: 'Carlos',
         apellidos: 'Mejía Torres',
         cargo: 'Operario',
@@ -27,6 +32,8 @@ const integrantesMock: IntegrantePersonal[] = [
     },
     {
         id: 30303030,
+        tipoIdentificacion: 'CE',
+        numeroIdentificacion: '30303030',
         nombres: 'María',
         apellidos: 'Gómez Díaz',
         cargo: 'Auxiliar',
@@ -68,7 +75,7 @@ export const Default = () => {
             {selectedIntegrante ? (
                 <Box p={4} borderWidth="1px" borderRadius="md" bg="gray.50" width="100%">
                     <Text fontWeight="bold">Integrante seleccionado:</Text>
-                    <Text>Cédula: {selectedIntegrante.id}</Text>
+                    <Text>Identificación: {documentoPersonal(selectedIntegrante)}</Text>
                     <Text>
                         Nombre: {selectedIntegrante.nombres} {selectedIntegrante.apellidos}
                     </Text>

@@ -13,6 +13,7 @@ import {
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAppToast } from "@/components/ui/use-app-toast";
 import type { User } from "../GestionUsuarios/types";
+import { documentoPersonal } from '../../../features/identificacion/types';
 import FirmaCanvas from "./FirmaCanvas";
 import FirmaUsuarioConfirmDialog from "./FirmaUsuarioConfirmDialog";
 import FirmaUsuarioHistorial from "./FirmaUsuarioHistorial";
@@ -194,8 +195,8 @@ export default function FirmaUsuarioEditor({ user, onBack, onSaved }: FirmaUsuar
     };
 
     const userSummary = useMemo(
-        () => `${user.nombreCompleto ?? user.username} — ${user.username} — C.C. ${user.cedula}`,
-        [user.cedula, user.nombreCompleto, user.username]
+        () => `${user.nombreCompleto ?? user.username} — ${user.username} — ${documentoPersonal(user)}`,
+        [user]
     );
 
     return (

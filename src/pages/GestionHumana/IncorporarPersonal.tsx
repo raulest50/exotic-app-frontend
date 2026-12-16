@@ -21,11 +21,13 @@ import {
     IntegrantePersonalDetalle,
     IntegrantePersonalRequest,
 } from './types';
+import { TIPOS_IDENTIFICACION, validarIdentificacion, documentoPersonal, type TipoIdentificacion } from '../../features/identificacion/types';
 import EndPointsURL from "../../api/EndPointsURL.tsx";
 
 export function IncorporarPersonal() {
     // Basic personal information
-    const [id, setId] = useState('');
+    const [tipoIdentificacion, setTipoIdentificacion] = useState<TipoIdentificacion>('CC');
+    const [numeroIdentificacion, setNumeroIdentificacion] = useState('');
     const [nombres, setNombres] = useState('');
     const [apellidos, setApellidos] = useState('');
     const [celular, setCelular] = useState('');
@@ -55,7 +57,7 @@ export function IncorporarPersonal() {
     const datosValidos = () : boolean => {
         // Check required fields
         if (
-            !id.trim() ||
+            !numeroIdentificacion.trim() ||
             !nombres.trim() ||
             !apellidos.trim() ||
             !celular.trim() ||
@@ -64,7 +66,7 @@ export function IncorporarPersonal() {
         ) {
             toast({
                 title: 'Campos obligatorios faltantes',
-                description: 'Complete Cédula, Nombres, Apellidos, Celular, Dirección y Fecha de ingreso.',
+                description: 'Complete el documento de identificación, Nombres, Apellidos, Celular, Dirección y Fecha de ingreso.',
                 status: 'warning',
                 duration: 5000,
                 isClosable: true,
@@ -86,12 +88,11 @@ export function IncorporarPersonal() {
             }
         }
 
-        // Validate ID (cédula): only digits
-        const idRegex = /^\d+$/;
-        if (!idRegex.test(id.trim())) {
+        const errorDocumento = validarIdentificacion(tipoIdentificacion, numeroIdentificacion);
+        if (errorDocumento) {
             toast({
-                title: 'Cédula inválida',
-                description: 'La cédula debe contener solo números.',
+                title: 'Identificación inválida',
+                description: errorDocumento,
                 status: 'error',
                 duration: 5000,
                 isClosable: true,
@@ -164,7 +165,8 @@ export function IncorporarPersonal() {
 
         // Construir el payload
         const nuevo: IntegrantePersonalRequest = {
-            id: Number(id),
+            tipoIdentificacion,
+            numeroIdentificacion: numeroIdentificacion.trim().toUpperCase(),
             nombres: nombres.trim(),
             apellidos: apellidos.trim(),
             celular: celular.trim(),
@@ -197,7 +199,7 @@ export function IncorporarPersonal() {
             const creado: IntegrantePersonalDetalle = response.data;
             toast({
                 title: 'Registro exitoso',
-                description: `Integrante ${creado.nombres} ${creado.apellidos} registrado con ID ${creado.id}.`,
+                description: `Integrante ${creado.nombres} ${creado.apellidos} registrado. ${documentoPersonal(creado)}.`,
                 status: 'success',
                 duration: 5000,
                 isClosable: true,
@@ -205,13 +207,13 @@ export function IncorporarPersonal() {
             // limpiar formulario
             handleClear();
         } catch (error) {
-            const err = error as AxiosError;
+            const err = error as AxiosError<{ detail?: string; message?: string }>;
             console.error(error);
 
-            if (err.response && err.response.status === 400) {
+            if (err.response && (err.response.status === 400 || err.response.status === 409)) {
                 toast({
                     title: 'Datos inválidos',
-                    description: 'Revisa los campos obligatorios y formatos.',
+                    description: err.response.data?.detail || err.response.data?.message || 'Revisa los campos obligatorios y formatos.',
                     status: 'warning',
                     duration: 5000,
                     isClosable: true,
@@ -236,7 +238,8 @@ export function IncorporarPersonal() {
 
     const handleClear = () => {
         // clear all fields
-        setId('');
+        setTipoIdentificacion('CC');
+        setNumeroIdentificacion('');
         setNombres('');
         setApellidos('');
         setCelular('');
@@ -268,11 +271,22 @@ export function IncorporarPersonal() {
 
                         <GridItem>
                             <Field.Root required>
-                                <Field.Label>Cédula</Field.Label>
+                                <Field.Label>Tipo de identificación</Field.Label>
+                                <NativeSelect.Root><NativeSelect.Field value={tipoIdentificacion} onChange={(e) => setTipoIdentificacion(e.target.value as TipoIdentificacion)}>
+                                    {Object.entries(TIPOS_IDENTIFICACION).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                                </NativeSelect.Field><NativeSelect.Indicator /></NativeSelect.Root>
+                            </Field.Root>
+                        </GridItem>
+                        <GridItem>
+                            <Field.Root required>
+                                <Field.Label>Número de identificación</Field.Label>
                                 <Input
-                                    value={id}
-                                    onChange={(e) => setId(e.target.value)}
-                                    placeholder="Número de cédula"
+                                    value={numeroIdentificacion}
+                                    onChange={(e) => setNumeroIdentificacion(e.target.value)}
+                                    placeholder="Número de identificación"
+                                    maxLength={30}
+                                    inputMode={tipoIdentificacion === 'PASAPORTE' ? 'text' : 'numeric'}
+                                    autoCapitalize="characters"
                                 />
                             </Field.Root>
                         </GridItem>

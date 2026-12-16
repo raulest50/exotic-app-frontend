@@ -20,6 +20,7 @@ import { useAppToast } from "@/components/ui/use-app-toast";
 import axios from 'axios';
 import EndPointsURL from "../../../api/EndPointsURL.tsx";
 import { User } from "../../../pages/Usuarios/GestionUsuarios/types.tsx";
+import { documentoPersonal } from '../../../features/identificacion/types';
 
 const endPoints = new EndPointsURL();
 
@@ -168,7 +169,7 @@ const UserGenericPicker: React.FC<UserGenericPickerProps> = ({
                                                 <Table.Header>
                                                     <Table.Row>
                                                         <Table.ColumnHeader>ID</Table.ColumnHeader>
-                                                        <Table.ColumnHeader>Cédula</Table.ColumnHeader>
+                                                        <Table.ColumnHeader>Identificación</Table.ColumnHeader>
                                                         <Table.ColumnHeader>Nombre</Table.ColumnHeader>
                                                         <Table.ColumnHeader>Correo</Table.ColumnHeader>
                                                     </Table.Row>
@@ -182,7 +183,7 @@ const UserGenericPicker: React.FC<UserGenericPickerProps> = ({
                                                             _hover={{ bg: "gray.100", cursor: "pointer" }}
                                                         >
                                                             <Table.Cell>{user.id}</Table.Cell>
-                                                            <Table.Cell>{user.cedula}</Table.Cell>
+                                                            <Table.Cell>{documentoPersonal(user)}</Table.Cell>
                                                             <Table.Cell>{user.nombreCompleto || user.username}</Table.Cell>
                                                             <Table.Cell>{user.username}</Table.Cell>
                                                         </Table.Row>

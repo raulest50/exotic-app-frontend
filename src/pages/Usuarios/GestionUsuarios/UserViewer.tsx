@@ -19,6 +19,7 @@ import { tabsForModule } from '../../../auth/moduleTabDefinitions.ts';
 import EndPointsURL from "../../../api/EndPointsURL.tsx";
 import { User, type ModuloAccesoFE } from './types.tsx';
 import { Modulo } from './types.tsx';
+import { documentoPersonal } from '../../../features/identificacion/types';
 
 type Props = {
     setViewMode: (viewMode: number) => void;
@@ -307,6 +308,7 @@ export default function UserViewer({
                         <Table.Header>
                             <Table.Row>
                                 <Table.ColumnHeader>ID</Table.ColumnHeader>
+                                <Table.ColumnHeader>Identificación</Table.ColumnHeader>
                                 <Table.ColumnHeader>Username</Table.ColumnHeader>
                                 <Table.ColumnHeader>Nombre Completo</Table.ColumnHeader>
                                 <Table.ColumnHeader>Estado</Table.ColumnHeader>
@@ -330,6 +332,7 @@ export default function UserViewer({
                                     }
                                 >
                                     <Table.Cell>{user.id}</Table.Cell>
+                                    <Table.Cell>{documentoPersonal(user)}</Table.Cell>
                                     <Table.Cell>{user.username}</Table.Cell>
                                     <Table.Cell>{user.nombreCompleto}</Table.Cell>
                                     <Table.Cell>{user.username.toLowerCase() === 'master' ? 'Activo' : user.estado === 1 ? 'Activo' : 'Inactivo'}</Table.Cell>

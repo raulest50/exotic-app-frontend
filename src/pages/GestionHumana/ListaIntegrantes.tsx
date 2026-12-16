@@ -2,6 +2,7 @@ import React from 'react';
 import { Table, Box, IconButton } from '@chakra-ui/react';
 import { Tooltip } from '@/components/ui/tooltip';
 import { IntegrantePersonalResumen, getEstadoIntegranteText } from './types';
+import { documentoPersonal } from '../../features/identificacion/types';
 import { LuEye } from 'react-icons/lu';
 
 interface Props {
@@ -15,7 +16,7 @@ const ListaIntegrantes: React.FC<Props> = ({ integrantes, onVerDetalle }) => {
             <Table.Root variant="line">
                 <Table.Header>
                     <Table.Row>
-                        <Table.ColumnHeader>ID</Table.ColumnHeader>
+                        <Table.ColumnHeader>Identificación</Table.ColumnHeader>
                         <Table.ColumnHeader>Nombres</Table.ColumnHeader>
                         <Table.ColumnHeader>Apellidos</Table.ColumnHeader>
                         <Table.ColumnHeader>Cargo</Table.ColumnHeader>
@@ -27,7 +28,7 @@ const ListaIntegrantes: React.FC<Props> = ({ integrantes, onVerDetalle }) => {
                 <Table.Body>
                     {integrantes.map((intg) => (
                         <Table.Row key={intg.id}>
-                            <Table.Cell>{intg.id}</Table.Cell>
+                            <Table.Cell>{documentoPersonal(intg)}</Table.Cell>
                             <Table.Cell>{intg.nombres}</Table.Cell>
                             <Table.Cell>{intg.apellidos}</Table.Cell>
                             <Table.Cell>{intg.cargo ?? '-'}</Table.Cell>

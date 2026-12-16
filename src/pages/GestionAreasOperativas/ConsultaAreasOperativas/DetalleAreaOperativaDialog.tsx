@@ -23,6 +23,7 @@ import AreaMpsSettings from '../components/AreaMpsSettings';
 import type { AlcanceMps, VisibilidadMps } from '../../../api/mpsAreaConfig';
 import DespejeAreaConfig from '../../../features/despeje/DespejeAreaConfig';
 import { useAuth } from '../../../context/AuthContext';
+import { documentoPersonal } from '../../../features/identificacion/types';
 
 const endpoints = new EndPointsURL();
 
@@ -292,7 +293,7 @@ export default function DetalleAreaOperativaDialog({
             area.responsableArea
                 ? {
                     id: area.responsableArea.id,
-                    cedula: area.responsableArea.cedula,
+                    tipoIdentificacion: area.responsableArea.tipoIdentificacion, numeroIdentificacion: area.responsableArea.numeroIdentificacion,
                     username: area.responsableArea.username,
                     nombreCompleto: area.responsableArea.nombreCompleto,
                 } as User
@@ -509,7 +510,7 @@ export default function DetalleAreaOperativaDialog({
         : area.responsableArea
             ? {
                 id: area.responsableArea.id,
-                cedula: area.responsableArea.cedula,
+                tipoIdentificacion: area.responsableArea.tipoIdentificacion, numeroIdentificacion: area.responsableArea.numeroIdentificacion,
                 username: area.responsableArea.username,
                 nombreCompleto: area.responsableArea.nombreCompleto,
             } as User
@@ -715,7 +716,7 @@ export default function DetalleAreaOperativaDialog({
                                                                             {responsableVisible.nombreCompleto || responsableVisible.username}
                                                                         </Text>
                                                                         <Text color="app.textMuted" fontSize="sm">
-                                                                            Cédula {responsableVisible.cedula}
+                                                                            {documentoPersonal(responsableVisible)}
                                                                         </Text>
                                                                         <Text color="app.textSubtle" fontSize="sm" lineClamp={1}>
                                                                             {responsableVisible.username}
@@ -755,7 +756,7 @@ export default function DetalleAreaOperativaDialog({
                                                                     )}
                                                                 >
                                                                     <Input
-                                                                        value={editResponsable ? `${editResponsable.cedula} - ${editResponsable.nombreCompleto || editResponsable.username}` : ''}
+                                                                        value={editResponsable ? `${documentoPersonal(editResponsable)} - ${editResponsable.nombreCompleto || editResponsable.username}` : ''}
                                                                         placeholder="Seleccione un responsable"
                                                                         readOnly
                                                                         bg="app.inputReadonly"

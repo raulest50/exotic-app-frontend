@@ -555,11 +555,6 @@
       "count": 1
     }
   },
-  "src/pages/Usuarios/GestionUsuarios/CreateUser.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/pages/Usuarios/GestionUsuarios/UserViewer.tsx": {
     "react-hooks/exhaustive-deps": {
       "count": 2

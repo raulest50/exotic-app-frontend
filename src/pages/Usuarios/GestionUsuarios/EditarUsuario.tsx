@@ -1,9 +1,11 @@
 import { useState, useMemo } from 'react';
-import { Box, Button, Input, Heading, Grid, GridItem, Flex, Field } from '@chakra-ui/react';
+import { Box, Button, Input, Heading, Grid, GridItem, Flex, Field, NativeSelect } from '@chakra-ui/react';
 import { useAppToast } from "@/components/ui/use-app-toast";
 import axios from 'axios';
 import { User } from './types.tsx';
 import EndPointsURL from '../../../api/EndPointsURL.tsx';
+import { TIPOS_IDENTIFICACION, validarIdentificacion, propagacionRequerida, errorIdentificacion, type TipoIdentificacion, type PropagacionIdentificacion } from '../../../features/identificacion/types';
+import { ConfirmarIdentificacionDialog } from '../../../features/identificacion/ConfirmarIdentificacionDialog';
 
 type Props = {
     user: User;
@@ -11,7 +13,8 @@ type Props = {
 };
 
 interface FormState {
-    cedula: string;
+    tipoIdentificacion: TipoIdentificacion;
+    numeroIdentificacion: string;
     username: string;
     nombreCompleto: string;
     email: string;
@@ -22,7 +25,8 @@ interface FormState {
 
 function toFormState(user: User): FormState {
     return {
-        cedula: user.cedula?.toString() ?? '',
+        tipoIdentificacion: user.tipoIdentificacion ?? 'CC',
+        numeroIdentificacion: user.numeroIdentificacion ?? '',
         username: user.username ?? '',
         nombreCompleto: user.nombreCompleto ?? '',
         email: user.email ?? '',
@@ -33,20 +37,14 @@ function toFormState(user: User): FormState {
 }
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+type UpdatePayload = Omit<FormState, 'fechaNacimiento'> & { fechaNacimiento: string | null };
 
 export default function EditarUsuario({ user, onBack }: Props) {
     const [form, setForm] = useState<FormState>(toFormState(user));
     const [isLoading, setIsLoading] = useState(false);
+    const [pendiente, setPendiente] = useState<{ payload: UpdatePayload; propagacion: PropagacionIdentificacion } | null>(null);
     const toast = useAppToast();
     const endPoints = new EndPointsURL();
-
-    const original = useMemo(() => toFormState(user), [user]);
-
-    const isDirty = useMemo(() => {
-        return (Object.keys(form) as (keyof FormState)[]).some(
-            (key) => form[key] !== original[key]
-        );
-    }, [form, original]);
 
     const errors = useMemo(() => {
         const e: Partial<Record<keyof FormState, string>> = {};
@@ -57,34 +55,27 @@ export default function EditarUsuario({ user, onBack }: Props) {
         } else if (!EMAIL_REGEX.test(form.email)) {
             e.email = 'Por favor ingrese un correo electrónico válido';
         }
-        const cedulaNum = Number(form.cedula);
-        if (!form.cedula.trim() || isNaN(cedulaNum) || cedulaNum <= 0) {
-            e.cedula = 'La cédula debe ser un número mayor a 0';
-        }
+        const errorDocumento = validarIdentificacion(form.tipoIdentificacion, form.numeroIdentificacion);
+        if (errorDocumento) e.numeroIdentificacion = errorDocumento;
         return e;
     }, [form]);
 
     const hasErrors = Object.keys(errors).length > 0;
-    const canSave = isDirty && !hasErrors;
+    // Saving unchanged source data also allows reviewing a discordant legacy link.
+    const canSave = !hasErrors;
 
-    function handleChange(field: keyof FormState, value: string) {
+    function handleChange<K extends keyof FormState>(field: K, value: FormState[K]) {
         setForm((prev) => ({ ...prev, [field]: value }));
     }
 
-    async function handleSave() {
-        if (!canSave) return;
+    async function handleSave(confirmation?: PropagacionIdentificacion, frozenPayload?: UpdatePayload) {
+        if ((!canSave && !frozenPayload) || isLoading) return;
+        const payload: UpdatePayload = frozenPayload ?? { ...form, numeroIdentificacion: form.numeroIdentificacion.trim().toUpperCase(), fechaNacimiento: form.fechaNacimiento || null };
         setIsLoading(true);
         try {
             const url = endPoints.update_user_info.replace('{userId}', user.id.toString());
-            await axios.patch(url, {
-                cedula: Number(form.cedula),
-                username: form.username,
-                nombreCompleto: form.nombreCompleto,
-                email: form.email,
-                cel: form.cel,
-                direccion: form.direccion,
-                fechaNacimiento: form.fechaNacimiento || null,
-            });
+            await axios.patch(url, { ...payload, confirmacionIdentificacion: confirmation });
+            setPendiente(null);
             toast({
                 title: 'Usuario actualizado',
                 description: 'Los datos del usuario han sido actualizados exitosamente.',
@@ -94,10 +85,15 @@ export default function EditarUsuario({ user, onBack }: Props) {
             });
             onBack();
         } catch (error: unknown) {
-            const axiosError = error as { response?: { data?: string } };
+            const propagacion = propagacionRequerida(error);
+            if (propagacion) {
+                setPendiente({ payload, propagacion });
+                return;
+            }
+            setPendiente(null);
             toast({
                 title: 'Error',
-                description: axiosError.response?.data || 'No se pudo actualizar el usuario.',
+                description: errorIdentificacion(error, 'No se pudo actualizar el usuario.'),
                 status: 'error',
                 duration: 5000,
                 isClosable: true,
@@ -112,16 +108,26 @@ export default function EditarUsuario({ user, onBack }: Props) {
             <Heading size="md" mb={4}>Editar Usuario — {user.username}</Heading>
             <Grid templateColumns="repeat(2, 1fr)" gap={4}>
                 <GridItem>
-                    <Field.Root required invalid={!!errors.cedula}>
-                        <Field.Label>Cédula</Field.Label>
+                    <Field.Root required>
+                        <Field.Label>Tipo de identificación</Field.Label>
+                        <NativeSelect.Root disabled={isLoading || !!pendiente}><NativeSelect.Field value={form.tipoIdentificacion} onChange={(e) => handleChange('tipoIdentificacion', e.target.value as TipoIdentificacion)}>
+                            {Object.entries(TIPOS_IDENTIFICACION).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                        </NativeSelect.Field><NativeSelect.Indicator /></NativeSelect.Root>
+                    </Field.Root>
+                </GridItem>
+                <GridItem>
+                    <Field.Root required invalid={!!errors.numeroIdentificacion}>
+                        <Field.Label>Número de identificación</Field.Label>
                         <Input
                             autoComplete="off"
-                            type="number"
-                            value={form.cedula}
-                            onChange={(e) => handleChange('cedula', e.target.value)}
+                            inputMode={form.tipoIdentificacion === 'PASAPORTE' ? 'text' : 'numeric'}
+                            maxLength={30}
+                            autoCapitalize="characters"
+                            value={form.numeroIdentificacion}
+                            onChange={(e) => handleChange('numeroIdentificacion', e.target.value)}
                             disabled={isLoading}
                         />
-                        {errors.cedula && <Field.ErrorText>{errors.cedula}</Field.ErrorText>}
+                        {errors.numeroIdentificacion && <Field.ErrorText>{errors.numeroIdentificacion}</Field.ErrorText>}
                     </Field.Root>
                 </GridItem>
                 <GridItem>
@@ -199,10 +205,10 @@ export default function EditarUsuario({ user, onBack }: Props) {
             <Flex gap={4} mt={6}>
                 <Button
                     colorPalette="blue"
-                    onClick={handleSave}
+                    onClick={() => { void handleSave(); }}
                     loading={isLoading}
                     loadingText="Guardando..."
-                    disabled={!canSave}
+                    disabled={!canSave || !!pendiente}
                 >
                     Guardar cambios
                 </Button>
@@ -210,6 +216,8 @@ export default function EditarUsuario({ user, onBack }: Props) {
                     Ir atrás
                 </Button>
             </Flex>
+            <ConfirmarIdentificacionDialog propagacion={pendiente?.propagacion ?? null} busy={isLoading} onCancel={() => setPendiente(null)}
+                onConfirm={() => { if (pendiente) void handleSave(pendiente.propagacion, pendiente.payload); }} />
         </Box>
     );
 }

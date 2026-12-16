@@ -28,6 +28,7 @@ import {
     getEstadoRegistroHoraExtraText,
     type IntegrantePersonal,
 } from "../../GestionHumana/types.tsx";
+import { documentoPersonal } from '../../../features/identificacion/types';
 import type {
     DepartamentoPersonal,
     HorasExtraBiGranularidad,
@@ -65,7 +66,7 @@ export default function HorasExtraBiPanel() {
     const chartHeight = useBreakpointValue({ base: 300, md: 420 }) ?? 420;
 
     const integranteLabel = selectedIntegrante
-        ? `${selectedIntegrante.id} - ${selectedIntegrante.nombres} ${selectedIntegrante.apellidos}`
+        ? `${documentoPersonal(selectedIntegrante)} - ${selectedIntegrante.nombres} ${selectedIntegrante.apellidos}`
         : "";
 
     const queryArgs = useMemo(() => ({
