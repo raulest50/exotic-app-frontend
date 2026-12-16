@@ -1,7 +1,10 @@
 import { useId, useRef, useState } from "react";
 import axios from "axios";
 import { documentoPersonal } from '../../../features/identificacion/types';
-import { Alert, Badge, Box, Button, Checkbox, CloseButton, Dialog, Field, Flex, NativeSelect, Portal, Stack, Table, Text, Textarea } from "@chakra-ui/react";
+import { Alert, Badge, Box, Button, Checkbox, CloseButton, Dialog, Field, Flex, IconButton, Portal, Stack, Table, Text, Textarea } from "@chakra-ui/react";
+import { LuSearch, LuX } from "react-icons/lu";
+import { Tooltip } from "@/components/ui/tooltip";
+import CargoPickerDialog from "./CargoPickerDialog";
 import { asignacionCargosApi, errorAsignacion, recargarTrabajadoresSeleccionados } from "./asignacionCargosApi";
 import { nombreTrabajador, type CatalogoCargos, type GuardarAsignacionRequest, type ResultadoAsignacion, type TrabajadorAsignacion } from "./types";
 
@@ -17,11 +20,13 @@ interface Props {
 export default function AsignarCargoDialog({ iniciales, catalogoInicial, retirar, onClose, onActualizarSeleccion, onSaved }: Props) {
     const id = useId();
     const motivoRef = useRef<HTMLTextAreaElement>(null);
+    const destinoRef = useRef<HTMLButtonElement>(null);
     const confirmacionRef = useRef<HTMLInputElement>(null);
     const enviando = useRef(false);
     const [trabajadores, setTrabajadores] = useState(iniciales);
     const [catalogo, setCatalogo] = useState(catalogoInicial);
     const [destinoId, setDestinoId] = useState("");
+    const [buscandoCargo, setBuscandoCargo] = useState(false);
     const [motivo, setMotivo] = useState("");
     const [preparado, setPreparado] = useState<GuardarAsignacionRequest | null>(null);
     const [confirmado, setConfirmado] = useState(false);
@@ -82,14 +87,24 @@ export default function AsignarCargoDialog({ iniciales, catalogoInicial, retirar
         finally { enviando.current = false; setBusy(false); }
     };
 
-    return <Dialog.Root open size="xl" scrollBehavior="inside" closeOnInteractOutside={!busy} closeOnEscape={!busy} initialFocusEl={() => retirar ? motivoRef.current : document.getElementById(`${id}-destino`)} onOpenChange={({ open }) => { if (!open && !enviando.current) onClose(); }}>
+    return <Dialog.Root open size="xl" scrollBehavior="inside" closeOnInteractOutside={!busy && !buscandoCargo} closeOnEscape={!busy && !buscandoCargo} initialFocusEl={() => retirar ? motivoRef.current : destinoRef.current} onOpenChange={({ open }) => { if (!open && !enviando.current) onClose(); }}>
         <Portal><Dialog.Backdrop /><Dialog.Positioner><Dialog.Content maxW="4xl">
             <Dialog.Header><Dialog.Title>{preparado ? "Revisar y confirmar" : retirar ? "Retirar asignaciones vigentes" : "Asignar o cambiar cargo"}</Dialog.Title><Text mt={1} color="fg.muted" fontSize="sm">{trabajadores.length} {trabajadores.length === 1 ? "integrante" : "integrantes"} · Como máximo un cargo vigente por persona</Text></Dialog.Header>
             <Dialog.Body><Stack gap={5}>
                 <Flex gap={3} flexWrap="wrap" fontSize="sm" aria-label="Paso actual"><Text fontWeight={!preparado ? "semibold" : "normal"} color={!preparado ? "fg" : "fg.muted"}>1. Preparar cambios</Text><Text aria-hidden="true">→</Text><Text fontWeight={preparado ? "semibold" : "normal"} color={preparado ? "fg" : "fg.muted"}>2. Revisar y confirmar</Text></Flex>
                 {retirar ? <Alert.Root status="warning"><Alert.Indicator /><Alert.Content><Alert.Title>Retiro de cargo</Alert.Title><Alert.Description>Los integrantes indicados quedarán sin cargo asignado. Esta acción se registrará con su motivo e historial.</Alert.Description></Alert.Content></Alert.Root>
                     : preparado ? <Box><Text fontSize="sm" color="fg.muted">Cargo destino</Text><Text fontWeight="semibold" fontSize="lg">{destino?.tituloCargo}</Text><Text fontSize="sm" color="fg.muted">{destino?.departamento}</Text></Box>
-                        : <Field.Root required><Field.Label htmlFor={`${id}-destino`}>Cargo destino</Field.Label><NativeSelect.Root disabled={busy}><NativeSelect.Field id={`${id}-destino`} value={destinoId} onChange={(event) => { setDestinoId(event.target.value); setError(""); setConfirmado(false); }}><option value="">Seleccione un cargo del organigrama</option>{catalogo.cargos.map((cargo) => <option key={cargo.idCargo} value={cargo.idCargo}>{cargo.tituloCargo} · {cargo.departamento}</option>)}</NativeSelect.Field><NativeSelect.Indicator /></NativeSelect.Root>{destino && <Field.HelperText>Ocupación: {destino.politicaOcupacion === "UNA" ? "una persona" : "varias personas"} · {destino.ocupantes} ocupantes actuales{destino.responsable ? ` · Responsable: ${destino.responsable}` : ""}</Field.HelperText>}</Field.Root>}
+                        : <Field.Root required><Field.Label htmlFor={`${id}-destino`}>Cargo destino</Field.Label>
+                            <Flex w="full" gap={2} align="center">
+                                <Box flex="1" minW={0} borderWidth="1px" rounded="md" px={3} py={2} role="status" overflowWrap="anywhere">
+                                    {destino ? <><Text fontWeight="medium">{destino.tituloCargo}</Text><Text fontSize="sm" color="fg.muted">{destino.departamento}</Text></> : <Text color="fg.muted">Seleccione un cargo del organigrama</Text>}
+                                </Box>
+                                <Tooltip content={destino ? "Cambiar cargo destino" : "Buscar cargo destino"}><IconButton ref={destinoRef} id={`${id}-destino`} type="button" aria-label={destino ? "Cambiar cargo destino" : "Buscar cargo destino"} aria-haspopup="dialog" variant="outline" colorPalette="blue" disabled={busy} onClick={() => setBuscandoCargo(true)}><LuSearch /></IconButton></Tooltip>
+                                {destino && <Tooltip content="Quitar cargo seleccionado"><IconButton type="button" aria-label="Quitar cargo seleccionado" variant="ghost" disabled={busy} onClick={() => { setDestinoId(""); setError(""); setConfirmado(false); destinoRef.current?.focus(); }}><LuX /></IconButton></Tooltip>}
+                            </Flex>
+                            {destino && <Field.HelperText>Ocupación: {destino.politicaOcupacion === "UNA" ? "una persona" : "varias personas"} · {destino.ocupantes} ocupantes actuales{destino.responsable ? ` · Responsable: ${destino.responsable}` : ""}</Field.HelperText>}
+                        </Field.Root>}
+                {buscandoCargo && <CargoPickerDialog cargos={catalogo.cargos} seleccionadoId={destinoId} finalFocusEl={() => destinoRef.current} onClose={() => setBuscandoCargo(false)} onSelect={(cargo) => { setDestinoId(cargo.idCargo); setError(""); setConfirmado(false); setBuscandoCargo(false); }} />}
                 <Box overflowX="auto"><Table.Root size="sm"><Table.Header><Table.Row><Table.ColumnHeader>Integrante</Table.ColumnHeader><Table.ColumnHeader>Cargo actual</Table.ColumnHeader><Table.ColumnHeader>Cargo destino</Table.ColumnHeader></Table.Row></Table.Header><Table.Body>
                     {trabajadores.map((trabajador) => {
                         const cambia = retirar ? Boolean(trabajador.cargoActualId) : Boolean(destino) && trabajador.cargoActualId !== destinoId;
