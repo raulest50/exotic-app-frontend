@@ -35,6 +35,7 @@ export function useAssistantExcel({ client, enabled, resetKey, operationId, onAc
     const [exportJob, setExportJob] = useState<ExcelExport | null>(null);
     const [exportOperationId, setExportOperationId] = useState<string | null>(null);
     const [phase, setPhase] = useState<Phase | null>(null);
+    const [uploadName, setUploadName] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [notice, setNotice] = useState<string | null>(null);
     const [expanded, setExpanded] = useState(false);
@@ -63,6 +64,7 @@ export function useAssistantExcel({ client, enabled, resetKey, operationId, onAc
         setExportJob(null);
         setExportOperationId(null);
         setPhase(null);
+        setUploadName(null);
         setError(null);
         setNotice(null);
         return () => {
@@ -128,6 +130,7 @@ export function useAssistantExcel({ client, enabled, resetKey, operationId, onAc
         if (currentRequest.current === request) {
             currentRequest.current = null;
             if (!request.signal.aborted) setPhase(null);
+            setUploadName(null);
         }
     };
 
@@ -139,6 +142,7 @@ export function useAssistantExcel({ client, enabled, resetKey, operationId, onAc
         }
         const request = begin("upload");
         if (!request) return;
+        setUploadName(file.name);
         try {
             const next = await client.upload(file, request.signal);
             if (request.signal.aborted) return;
@@ -188,7 +192,6 @@ export function useAssistantExcel({ client, enabled, resetKey, operationId, onAc
         if (!operationId) return;
         const request = begin("export");
         if (!request) return;
-        setExpanded(true);
         try {
             const next = await client.startExport(operationId, request.signal);
             if (request.signal.aborted) return;
@@ -256,12 +259,13 @@ export function useAssistantExcel({ client, enabled, resetKey, operationId, onAc
     return {
         capabilities, attachment, sheet, sheetIndex, columnIndex, capability, table, field, hasHeader, rowCount,
         lookup, listExpired, inputBusy: phase === "upload" || phase === "remove", invalidSelection: listExpired || (!!attachment && !lookup),
-        exportJob, exportOperationId, operationId, phase, error, notice, expanded,
+        exportJob, exportOperationId, operationId, phase, uploadName, error, notice, expanded,
         setExpanded, setColumnIndex, setHasHeader,
         changeSheet: (index: number) => { setSheetIndex(index); setColumnIndex(0); },
         changeTable: (next: string) => { selectedTable.current = next; setTable(next); setField(capabilities?.tables.find((item) => item.table === next)?.fields[0] ?? ""); },
         discardExpiredList: () => { setListExpired(false); setNotice("La lista caducada se retiró. La próxima pregunta no usará un archivo."); },
         setField, upload, removeAttachment, startExport, resumeExport, cancelExport, download,
         reloadCapabilities: () => { setError(null); setCapabilitiesAttempt((current) => current + 1); },
+        reportFileIssue: (message: string) => { setError(message); setNotice(null); },
     };
 }

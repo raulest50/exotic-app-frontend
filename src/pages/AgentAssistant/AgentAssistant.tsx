@@ -4,6 +4,7 @@ import { Box, Button, Field, Heading, IconButton, Input, Progress, Text } from "
 import { LuArrowUp, LuChevronRight, LuCircleCheck, LuEyeOff, LuMaximize2, LuMessageCircle, LuMinimize2, LuMinus, LuSparkles } from "react-icons/lu";
 import { ExoticMascot } from "./ExoticMascot";
 import { AssistantExcelPanel } from "./excel/AssistantExcelPanel";
+import { AssistantExcelComposer } from "./excel/AssistantExcelComposer";
 import { useAssistantExcel } from "./excel/useAssistantExcel";
 import { createAssistantExcelClient } from "./excel/excelApi";
 import {
@@ -583,9 +584,10 @@ export function AgentAssistant({ initialState = "collapsed", initialExpanded = f
                             </Box>
 
                             <form className={styles.composer} onSubmit={(event) => void sendQuestion(event)}>
-                                <Field.Root>
-                                    <Field.Label htmlFor={inputId} className={styles.screenReaderOnly}>Escribe tu pregunta</Field.Label>
-                                    <Box className={styles.composerField} w="full">
+                                <AssistantExcelComposer model={excel} disabled={!!busy || accessRevoked || !status?.enabled || !status.available || statusLoading} preview={preview} className={styles.composerField}
+                                    sendButton={<IconButton type="submit" aria-label="Enviar pregunta a Asistente Exotic" aria-describedby={availabilityId} title={unavailableReason || "Enviar pregunta"} disabled={!draft.trim() || !canSend} className={styles.sendButton}><LuArrowUp aria-hidden="true" /></IconButton>}>
+                                    <Field.Root flex="1" minW="0">
+                                        <Field.Label htmlFor={inputId} className={styles.screenReaderOnly}>Escribe tu pregunta</Field.Label>
                                         <Input
                                             ref={inputRef}
                                             id={inputId}
@@ -597,11 +599,8 @@ export function AgentAssistant({ initialState = "collapsed", initialExpanded = f
                                             maxLength={ASSISTANT_MESSAGE_LIMIT}
                                             variant="flushed"
                                         />
-                                        <IconButton type="submit" aria-label="Enviar pregunta a Asistente Exotic" aria-describedby={availabilityId} title={unavailableReason || "Enviar pregunta"} disabled={!draft.trim() || !canSend} className={styles.sendButton}>
-                                            <LuArrowUp aria-hidden="true" />
-                                        </IconButton>
-                                    </Box>
-                                </Field.Root>
+                                    </Field.Root>
+                                </AssistantExcelComposer>
                             </form>
                             <Text id={availabilityId} className={styles.composerFootnote} role="status">{unavailableReason}</Text>
                             <Text id={hintId} className={styles.composerFootnote}>{`Tu pregunta se envía al servicio de IA a través del servidor de Exotic. Hasta ${ASSISTANT_MESSAGE_LIMIT.toLocaleString("es-CO")} caracteres por pregunta. Historial limitado a ${ASSISTANT_HISTORY_MESSAGE_LIMIT} mensajes y ${ASSISTANT_HISTORY_CHARACTER_LIMIT.toLocaleString("es-CO")} caracteres; no incluye filas de resultados. Sólo lectura.`}</Text>
